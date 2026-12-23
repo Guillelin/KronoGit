@@ -1,16 +1,18 @@
 # Memoria técnica de KronoGit
 
 Qué se ha construido, por qué se hizo así y qué falta. Dirigida a quien mantenga el proyecto.
-Actualizada el 22 de diciembre de 2026, versión 0.1.0.
+Actualizada el 23 de diciembre de 2026, versión 0.2.0.
 
 ## Estado
 
 | Área | Estado |
 |---|---|
-| App en Windows 11 | Funciona; probada con repositorios de demostración |
-| Instaladores `.exe` y `.msi` | Se generan; falta probar la instalación |
-| Instalador `.dmg` | Configurado; hay que compilarlo en un Mac |
-| Pruebas automáticas | 13 de Rust y 8 del frontend, todas correctas |
+| App en Windows 11 | Funciona |
+| Instalador de Windows `.exe` | Se genera; falta probar la instalación |
+| Instaladores de macOS y Linux | Los compila GitHub Actions; sin probar |
+| Menú del clic derecho | Instalado en Windows; sin probar en macOS y Linux |
+| Marcas del Explorador | Funcionan en Windows 11 |
+| Pruebas automáticas | Frontend (9), backend (15) y marcas del Explorador (2), correctas en Windows |
 
 ## Qué se aplicó
 
@@ -22,6 +24,13 @@ Actualizada el 22 de diciembre de 2026, versión 0.1.0.
 6. **Arquitectura limpia.** Backend y frontend en capas, con una prueba que vigila las dependencias. Sustituye a la estructura de carpetas del documento inicial.
 7. **Inspector de archivos.** Diferencias, autoría e historial, en el panel o en una ventana aparte, en una columna o lado a lado.
 8. **Paneles redimensionables.** Cinco separadores que se arrastran, funcionan con teclado y recuerdan su tamaño.
+
+9. **Versionado desde las carpetas.** Submenú KronoGit y una ventana sin vocabulario de Git para guardar, recuperar y compartir.
+10. **Marcas en el Explorador.** Extensión de shell en `src-tauri/shell-overlay/`.
+11. **Ayuda animada.** Recorrido por la aplicación y guía de GitFlow.
+12. **Azure DevOps como una sola sesión.** Lista los repositorios de cada organización y cierra todas a la vez.
+13. **Visor ampliable.** **Expandir** usa toda la ventana; Esc o la X de la ventana lo reducen.
+14. **Instaladores.** NSIS, DMG, DEB, RPM y AppImage, publicados al subir una etiqueta `v*`.
 
 ## Decisiones
 
@@ -39,6 +48,12 @@ GCM no sabe listar las sesiones de Azure DevOps ni de GitLab. Por eso la app rec
 ### Cada ventana con sus permisos
 Las ventanas de archivo (`diff-*`) tienen permisos propios y más limitados en `capabilities/diff.json`.
 
+### Recuperar crea una copia
+Quien no conoce Git no debe poder perder trabajo: la versión antigua se escribe junto al archivo actual. Guardar tampoco permite convertir en proyecto la carpeta personal ni una unidad entera.
+
+### Las marcas no hacen esperar al Explorador
+La extensión consulta `git` en segundo plano y con `--no-optional-locks`, y ningún pánico cruza COM. Se instala en *Program Files* porque la cargan todos los usuarios. Windows admite pocos iconos superpuestos: los nombres empiezan con espacios para quedar primeros.
+
 ### Licencia MIT
 Elegida el 22 de diciembre de 2026 para facilitar que otros usen y adapten KronoGit conservando la autoría.
 
@@ -49,6 +64,8 @@ Elegida el 22 de diciembre de 2026 para facilitar que otros usen y adapten Krono
 | El auto-stash no se llevaba los archivos nuevos | `GIT_LITERAL_PATHSPECS` rompe `git stash -u`, que usa pathspecs mágicos por dentro | Definirla solo al incluir o excluir archivos y al leer el historial |
 | Rutas con tildes o eñes ilegibles en la autoría | Git escapa esos nombres por defecto | `core.quotePath=false` |
 | Los conflictos no aparecían en el mensaje de error | Git los escribe en stdout, no en stderr | Los errores incluyen las dos salidas |
+| El instalador de las marcas abría ventanas sin parar | Buscaba el grupo `Administrators`, que se traduce en cada idioma | Comprobar el rol por identificador y relanzar una sola vez |
+| El inicio de sesión no mostraba ventana | `GCM_INTERACTIVE=never` heredado del entorno | Quitarlo cuando el usuario pide iniciar sesión |
 | Pruebas que fallaban según la máquina | `core.autocrlf` cambia los finales de línea | `.gitattributes` con `* -text` en los repositorios de prueba |
 | El historial se desbordaba con el panel estrecho | Columnas de ancho fijo | Autor y fecha se ocultan según el ancho |
 
@@ -56,6 +73,9 @@ Elegida el 22 de diciembre de 2026 para facilitar que otros usen y adapten Krono
 
 Los atajos deliberados están marcados con `shortcut:` en el código.
 
+- **Marcas del Explorador:** pueden tardar unos segundos en actualizarse; un archivo borrado solo marca su carpeta.
+- **Versiones de una subcarpeta:** la ventana sencilla lista las de todo el proyecto.
+- **Azure DevOps:** una organización nueva hay que escribirla una vez.
 - **Cambios externos:** la app se recarga al enfocar la ventana y tras cada acción; no vigila los archivos.
 - **Grafo:** a partir del carril 20 se recorta.
 - **SSH:** no pide passphrase ni confirma hosts nuevos; falla con un error.
@@ -70,6 +90,8 @@ Los atajos deliberados están marcados con `shortcut:` en el código.
 - Inicio de sesión completo en cada host con cuentas reales
 - Logs de GitHub Actions y toda la integración con Azure Pipelines, con sesión iniciada
 - Conexión por SSH
+- Instaladores de los tres sistemas en equipos limpios
+- Menú del clic derecho en macOS y Linux
 - Repositorios grandes
 
 **Sin implementar**
@@ -79,6 +101,7 @@ Los atajos deliberados están marcados con `shortcut:` en el código.
 - Pipelines de GitLab y Bitbucket
 - Comparar dos ramas o commits cualesquiera
 - Firma digital de los instaladores
+- Marcas de estado en macOS y Linux
 
 ## Guía para cambios frecuentes
 

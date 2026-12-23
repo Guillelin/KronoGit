@@ -13,6 +13,7 @@
 
 <p align="center">
   <a href="#qué-puedes-hacer">Qué puedes hacer</a> ·
+  <a href="#desde-tus-carpetas">Desde tus carpetas</a> ·
   <a href="#instalación">Instalación</a> ·
   <a href="#desarrollo">Desarrollo</a> ·
   <a href="#arquitectura">Arquitectura</a> ·
@@ -27,18 +28,51 @@ KronoGit es un cliente de Git de escritorio que muestra tu historial como un gra
 
 | | |
 |---|---|
-| **Versionar sin saber Git** | Clic derecho en un archivo o carpeta: guardar y recuperar versiones, sincronizar y abrir en KronoGit. Se activa en **Acerca de → Añadir al menú**. |
+| **Versionar sin saber Git** | Guarda y recupera versiones con clic derecho, sin abrir la aplicación ni aprender comandos. |
 | **Ver el historial** | Grafo de ramas y merges, con etiquetas para ramas, remotos, tags y `HEAD`. |
 | **Sincronizar en un clic** | Baja, integra y sube. Si hay conflictos, lo revierte y tu rama queda como estaba. |
 | **Cambiar de rama sin miedo** | El auto-stash lleva tus cambios sin guardar a la otra rama. Si chocan, los conserva en el stash. |
 | **Preparar commits** | Marca los archivos que quieras incluir, escribe el mensaje y pulsa Ctrl+Enter. |
 | **Investigar un archivo** | Diferencias, autoría línea por línea e historial, también en otra ventana y lado a lado. |
 | **Seguir tu CI/CD** | Estado junto a cada commit, jobs, logs y pull requests de GitHub y Azure DevOps. |
+| **Aprender mientras usas** | Ayuda animada en el botón **?**: dónde está cada cosa y cómo trabajar con GitFlow. |
 | **Ponerlo a tu gusto** | Tema claro u oscuro y paneles que se redimensionan arrastrando. |
 
 Y te acompaña **Krono**, que trabaja, celebra o se entristece según cómo vaya la operación.
 
 ![Autoría de cada línea de un archivo](docs/img/autoria.png)
+
+## Desde tus carpetas
+
+Clic derecho sobre un archivo o carpeta y entra en **KronoGit**:
+
+| Opción | Qué hace |
+|---|---|
+| **Guardar versión** | Muestra lo que cambió y pide una nota. La primera vez prepara la carpeta |
+| **Ver versiones** | Lista las versiones por fecha. **Recuperar** crea una copia junto al original, sin sobrescribirlo |
+| **Sincronizar**, **Bajar** y **Subir cambios** | Comparten el proyecto con su repositorio remoto |
+| **Abrir en KronoGit** | Abre el proyecto en la ventana completa |
+
+La ventana muestra siempre a qué repositorio, rama y carpeta apunta lo que has elegido.
+
+| Sistema | Dónde aparece el menú |
+|---|---|
+| Windows 11 | **Mostrar más opciones → KronoGit** |
+| macOS | **Acciones rápidas** o **Servicios** |
+| Linux | **Scripts → KronoGit** en Nautilus, Nemo y Caja; menú **KronoGit** en Dolphin |
+
+El menú se activa al abrir la aplicación instalada y se puede quitar desde **Acerca de**.
+
+### Marcas de estado (solo Windows)
+
+El Explorador marca cada archivo y carpeta de un repositorio:
+
+| Punto | Significa |
+|---|---|
+| Verde pequeño | Sin cambios |
+| Naranja | Modificado, o carpeta con algo borrado |
+| Azul | Nuevo |
+| Rojo | En conflicto |
 
 ### Compatibilidad con hosts
 
@@ -64,7 +98,7 @@ Descarga el archivo de tu sistema desde [Releases](https://github.com/Guillelin/
 El menú **KronoGit** del clic derecho se activa al abrir la aplicación por primera vez. Las marcas de estado en los archivos solo existen en Windows.
 
 > [!NOTE]
-> Los instaladores no están firmados con un certificado. En Windows, SmartScreen: **Más información → Ejecutar de todas formas**. En macOS: **Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente**.
+> Las versiones publicadas llevan todo incluido. Los instaladores no están firmados con un certificado. En Windows, SmartScreen: **Más información → Ejecutar de todas formas**. En macOS: **Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente**.
 
 ### Publicar una versión
 
@@ -94,11 +128,19 @@ npm run tauri dev      # desarrollo con recarga en caliente
 npm run tauri build    # ejecutable e instaladores del sistema actual (en Windows, compila antes shell-overlay)
 ```
 
+**Marcas del Explorador sin instalador** (Windows; reinicia después el Explorador)
+
+```sh
+cargo build --release --manifest-path src-tauri/shell-overlay/Cargo.toml
+powershell -ExecutionPolicy Bypass -File src-tauri/shell-overlay/instalar.ps1   # -Quitar para desinstalar
+```
+
 **Pruebas**
 
 ```sh
 npm test                                              # frontend y reglas de arquitectura
 cargo test --manifest-path src-tauri/Cargo.toml       # backend, contra repositorios Git reales
+cargo test --manifest-path src-tauri/shell-overlay/Cargo.toml   # marcas del Explorador (Windows)
 ```
 
 ## Arquitectura
@@ -144,14 +186,3 @@ KronoGit se distribuye con la [licencia MIT](LICENSE): puedes usarlo, modificarl
   Hecho por <strong>Guillermo Díaz Lucero</strong><br>
   © 2026 Guillermo Díaz Lucero
 </p>
-
-## Iconos de estado en el Explorador (Windows)
-
-Marcan cada archivo y carpeta de un repositorio: sin cambios, modificado, nuevo o en conflicto. Un archivo eliminado ya no se ve, así que se marca su carpeta.
-
-```sh
-cargo build --release --manifest-path src-tauri/shell-overlay/Cargo.toml
-powershell -ExecutionPolicy Bypass -File src-tauri/shell-overlay/instalar.ps1          # -Quitar para desinstalar
-```
-
-Después hay que reiniciar el Explorador de Windows. Todavía no van incluidos en el instalador de la aplicación.
