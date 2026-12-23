@@ -210,3 +210,43 @@ fn blame_and_history_follow_renames_and_uncommitted_lines() {
         .blame(&path, "nuevo [1].txt", Some("--help"))
         .is_err());
 }
+
+#[test]
+fn quick_versions_save_only_the_target_and_restore_a_copy() {
+    let dir = TempDir::new().unwrap();
+    let root = dir.path().to_string_lossy().into_owned();
+    write(&root, "informe.docx", "uno");
+    write(&root, "otro.txt", "x");
+    let file = dir.path().join("informe.docx").to_string_lossy().into_owned();
+
+    app().save_version(&file, "primera", "Ana").unwrap();
+    let target = app().target(&root).unwrap();
+    assert_eq!(target.files.len(), 1, "otro.txt no se pidió guardar");
+    let first = git(&root, &["rev-parse", "HEAD"]).unwrap();
+
+    write(&root, "informe.docx", "dos");
+    app().save_version(&root, "segunda", "Ana").unwrap();
+    assert!(app().save_version(&root, "nada", "Ana").is_err());
+
+    let copy = app().restore_copy(&root, &first, "informe.docx").unwrap();
+    assert_eq!(fs::read_to_string(&copy).unwrap(), "uno");
+    assert_eq!(read(&root, "informe.docx"), "dos");
+    assert_ne!(app().restore_copy(&root, &first, "informe.docx").unwrap(), copy);
+}
+
+#[test]
+fn quick_versions_refuse_the_home_folder() {
+    let home = std::env::var("USERPROFILE").or_else(|_| std::env::var("HOME")).unwrap();
+    if app().target(&home).unwrap().root.is_none() {
+        assert!(app().save_version(&home, "no", "Ana").is_err());
+        assert!(app().target(&home).unwrap().root.is_none());
+    }
+}
+
+/// Toca el menú real del usuario: solo a mano, con `cargo test -- --ignored`.
+#[test]
+#[ignore]
+fn context_menu_installs_and_uninstalls() {
+    crate::infrastructure::context_menu::set(true).unwrap();
+    crate::infrastructure::context_menu::set(false).unwrap();
+}

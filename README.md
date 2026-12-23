@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/versión-0.1.0-7c8cff" alt="Versión 0.1.0">
+  <img src="https://img.shields.io/badge/versión-0.2.0-7c8cff" alt="Versión 0.2.0">
   <img src="https://img.shields.io/badge/Tauri-2-24c8db" alt="Tauri 2">
   <img src="https://img.shields.io/badge/Rust-estable-e5b454" alt="Rust estable">
   <img src="https://img.shields.io/badge/React-19-4cc3e8" alt="React 19">
@@ -27,6 +27,7 @@ KronoGit es un cliente de Git de escritorio que muestra tu historial como un gra
 
 | | |
 |---|---|
+| **Versionar sin saber Git** | Clic derecho en un archivo o carpeta: guardar y recuperar versiones, sincronizar y abrir en KronoGit. Se activa en **Acerca de → Añadir al menú**. |
 | **Ver el historial** | Grafo de ramas y merges, con etiquetas para ramas, remotos, tags y `HEAD`. |
 | **Sincronizar en un clic** | Baja, integra y sube. Si hay conflictos, lo revierte y tu rama queda como estaba. |
 | **Cambiar de rama sin miedo** | El auto-stash lleva tus cambios sin guardar a la otra rama. Si chocan, los conserva en el stash. |
@@ -50,17 +51,24 @@ Y te acompaña **Krono**, que trabaja, celebra o se entristece según cómo vaya
 
 ## Instalación
 
-Necesitas **Git 2.27 o posterior** en el PATH. En Windows, Git incluye el gestor de credenciales que usa el inicio de sesión.
+Descarga el archivo de tu sistema desde [Releases](https://github.com/Guillelin/KronoGit/releases):
 
-Los instaladores se generan al [compilar](#desarrollo), en `src-tauri/target/release/bundle/`:
+| Sistema | Archivo | Cómo instalar | Git |
+|---|---|---|---|
+| Windows | `KronoGit_…_x64-setup.exe` | Ábrelo y sigue el asistente | El instalador ofrece instalarlo |
+| macOS (Intel y Apple) | `KronoGit_…_universal.dmg` | Arrastra KronoGit a Aplicaciones | `xcode-select --install` |
+| Ubuntu y Debian | `.deb` | Doble clic | Se instala solo |
+| Fedora | `.rpm` | Doble clic | Se instala solo |
+| Otras distribuciones | `.AppImage` | Dale permiso de ejecución y ábrelo | Instálalo con tu gestor de paquetes |
 
-| Sistema | Archivo | Estado |
-|---|---|---|
-| Windows | `nsis/KronoGit_0.1.0_x64-setup.exe` o `msi/KronoGit_0.1.0_x64_es-ES.msi` | Compilado; la app está probada en Windows 11 |
-| macOS | `dmg/` | Configurado, aún sin compilar ni probar |
+El menú **KronoGit** del clic derecho se activa al abrir la aplicación por primera vez. Las marcas de estado en los archivos solo existen en Windows.
 
 > [!NOTE]
-> Los instaladores no están firmados, así que Windows SmartScreen puede mostrar una advertencia.
+> Los instaladores no están firmados con un certificado. En Windows, SmartScreen: **Más información → Ejecutar de todas formas**. En macOS: **Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente**.
+
+### Publicar una versión
+
+Actualiza la versión en `package.json`, `tauri.conf.json` y `Cargo.toml`, y sube una etiqueta `v…`. GitHub Actions compila los tres sistemas y deja un borrador de release para revisar y publicar.
 
 ### Primeros pasos
 
@@ -83,7 +91,7 @@ Los instaladores se generan al [compilar](#desarrollo), en `src-tauri/target/rel
 ```sh
 npm install
 npm run tauri dev      # desarrollo con recarga en caliente
-npm run tauri build    # ejecutable e instaladores del sistema actual
+npm run tauri build    # ejecutable e instaladores del sistema actual (en Windows, compila antes shell-overlay)
 ```
 
 **Pruebas**
@@ -136,3 +144,14 @@ KronoGit se distribuye con la [licencia MIT](LICENSE): puedes usarlo, modificarl
   Hecho por <strong>Guillermo Díaz Lucero</strong><br>
   © 2026 Guillermo Díaz Lucero
 </p>
+
+## Iconos de estado en el Explorador (Windows)
+
+Marcan cada archivo y carpeta de un repositorio: sin cambios, modificado, nuevo o en conflicto. Un archivo eliminado ya no se ve, así que se marca su carpeta.
+
+```sh
+cargo build --release --manifest-path src-tauri/shell-overlay/Cargo.toml
+powershell -ExecutionPolicy Bypass -File src-tauri/shell-overlay/instalar.ps1          # -Quitar para desinstalar
+```
+
+Después hay que reiniciar el Explorador de Windows. Todavía no van incluidos en el instalador de la aplicación.

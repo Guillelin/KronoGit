@@ -1,4 +1,4 @@
-import type { Blame, CommitDetail, FileCommit, FileDiff, FileTarget, Graph, Refs, RepoStatus } from "../domain/git";
+import type { Blame, CommitDetail, FileCommit, FileDiff, FileTarget, Graph, Refs, RepoStatus, Target } from "../domain/git";
 import type { HostGet } from "../domain/hosting";
 
 /** Aviso para el usuario; los errores llegan como rechazo de la promesa. */
@@ -22,6 +22,10 @@ export interface GitGateway {
   commit(path: string, message: string): Promise<void>;
   switchBranch(path: string, name: string, remote: boolean, autoStash: boolean): Promise<Warning>;
   stashPop(path: string, oid: string): Promise<void>;
+  target(path: string): Promise<Target>;
+  saveVersion(path: string, note: string, author: string): Promise<void>;
+  /** Devuelve la ruta de la copia creada. */
+  restoreCopy(root: string, oid: string, file: string): Promise<string>;
 }
 
 export interface GitHubAccountsGateway {
@@ -41,6 +45,11 @@ export interface CredentialsGateway {
 
 export interface DesktopGateway {
   version(): Promise<string>;
+  /** Acción y ruta pedidas desde el menú del clic derecho. */
+  launchTarget(): Promise<[action: string, path: string] | null>;
+  setContextMenu(enabled: boolean): Promise<void>;
+  /** Mientras esté activo, la X de la ventana llama a `handler` en vez de cerrarla. Devuelve cómo desactivarlo. */
+  interceptClose(handler: () => void): () => void;
   pickFolder(): Promise<string | null>;
   setTheme(theme: "dark" | "light"): void;
   /** Abre el archivo en una ventana propia. */

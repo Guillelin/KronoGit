@@ -38,7 +38,7 @@ impl HostClient {
                 tauri::async_runtime::spawn_blocking(move || {
                     candidates
                         .iter()
-                        .find_map(|u| store.find(Some(&path), u))
+                        .find_map(|u| store.find((!path.is_empty()).then_some(path.as_str()), u))
                         .map(Arc::new)
                 })
                 .await

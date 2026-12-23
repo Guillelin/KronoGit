@@ -102,6 +102,18 @@
 
 /* Mascota y microanimaciones: solo transform y opacity, y nada si el sistema pide menos movimiento. */
 @media (prefers-reduced-motion: no-preference) {
+  .flow-line {
+    stroke-dasharray: 1;
+    animation: draw 1.2s ease-out both;
+  }
+  .flow-dot {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: pop 0.4s 0.8s ease-out both;
+  }
+  .tour-focus {
+    transition: all 0.6s ease;
+  }
   .mascot * {
     transform-box: view-box;
   }
@@ -157,6 +169,7 @@
     animation: float 3.5s ease-in-out infinite;
   }
 
+  .expanded,
   dialog[open] {
     animation: pop 0.18s ease-out;
   }
@@ -182,6 +195,9 @@
   opacity: 0;
 }
 
+@keyframes draw {
+  from { stroke-dashoffset: 1; }
+}
 @keyframes sway {
   50% { transform: rotate(7deg); }
 }

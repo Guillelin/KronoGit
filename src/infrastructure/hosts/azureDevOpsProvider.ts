@@ -8,6 +8,14 @@ export function azureStatus(state: string, result: string | null | undefined): R
   return "neutral";
 }
 
+/** Repositorios de una organización a los que da acceso su credencial. */
+export async function azureRepos(org: string, get: HostGet) {
+  const { value } = JSON.parse(await get(`https://dev.azure.com/${org}/_apis/git/repositories?api-version=7.1`));
+  return (value as { name: string; remoteUrl: string; project: { name: string } }[])
+    .map((r) => ({ project: r.project.name, name: r.name, url: r.remoteUrl }))
+    .sort((a, b) => a.project.localeCompare(b.project) || a.name.localeCompare(b.name));
+}
+
 export function azureDevOpsProvider(remoteUrl: string, get: HostGet): IGitHostProvider | null {
   const parsed = parseAzureRemote(remoteUrl);
   if (!parsed) return null;

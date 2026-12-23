@@ -41,6 +41,15 @@ pub trait GitClient: Send + Sync {
     fn stash_pop(&self, path: &str, index: usize, restore_index: bool) -> Res<()>;
     fn blame(&self, path: &str, file: &str, oid: Option<&str>) -> Res<Blame>;
     fn file_history(&self, path: &str, file: &str, oid: Option<&str>) -> Res<Vec<FileCommit>>;
+    fn init(&self, folder: &str) -> Res<()>;
+    /// Ruta de `folder` desde la raíz del repositorio: vacía o terminada en `/`.
+    fn prefix(&self, folder: &str) -> Res<String>;
+    fn has_author(&self, folder: &str) -> bool;
+    fn set_author(&self, folder: &str, name: &str) -> Res<()>;
+    /// Confirma todo lo que haya bajo `scope` (relativo a `root`), y nada más.
+    fn save(&self, root: &str, scope: &str, message: &str) -> Res<()>;
+    /// Escribe en `dest`, que no debe existir, el contenido de `file` en el commit `oid`.
+    fn export(&self, root: &str, oid: &str, file: &str, dest: &std::path::Path) -> Res<()>;
 }
 
 /// Credenciales guardadas en el sistema.

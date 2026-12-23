@@ -13,6 +13,7 @@ use infrastructure::credentials::GitCredentials;
 use infrastructure::git2_reader::Git2Reader;
 use infrastructure::git_cli::GitCli;
 use infrastructure::host_client::HostClient;
+use tauri::Manager;
 
 /// Raíz de composición: el único lugar que une los casos de uso con sus adaptadores.
 fn compose() -> commands::App {
@@ -35,6 +36,18 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(compose())
+        .setup(|app| {
+            // Desde el clic derecho basta una ventana pequeña.
+            if commands::launch_target().is_some_and(|(action, _)| action != "abrir") {
+                if let Some(window) = app.get_webview_window("main") {
+                    let size = tauri::LogicalSize::new(520.0, 640.0);
+                    window.set_min_size(Some(size))?;
+                    window.set_size(size)?;
+                    window.center()?;
+                }
+            }
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             commands::repo_status,
             commands::list_refs,
@@ -53,6 +66,11 @@ pub fn run() {
             commands::commit,
             commands::switch_branch,
             commands::stash_pop,
+            commands::launch_target,
+            commands::quick_target,
+            commands::save_version,
+            commands::restore_copy,
+            commands::set_context_menu,
             commands::host_get,
             commands::azure_orgs,
             commands::credential_exists,

@@ -5,7 +5,16 @@ import { Modal } from "./Modal";
 
 export function AboutModal({ onClose }: { onClose(): void }) {
   const [version, setVersion] = useState("");
+  const [menu, setMenu] = useState("");
   useEffect(() => void desktop.version().then(setVersion), []);
+  const setContextMenu = (enabled: boolean) => {
+    if (enabled) localStorage.removeItem("menuOff");
+    else localStorage.setItem("menuOff", "1");
+    return desktop.setContextMenu(enabled).then(
+      () => setMenu(enabled ? "Añadido al menú del clic derecho." : "Quitado del menú."),
+      (e) => setMenu(String(e)),
+    );
+  };
   return (
     <Modal title="Acerca de KronoGit" onClose={onClose}>
       <div className="flex items-center gap-4">
@@ -17,6 +26,20 @@ export function AboutModal({ onClose }: { onClose(): void }) {
           <p>Cliente de Git de escritorio 100% local.</p>
           <p className="text-muted">Autor: Guillermo Díaz Lucero</p>
         </div>
+      </div>
+      <div className="mt-4 space-y-2 border-t border-line pt-4">
+        <p>Guarda y revisa versiones desde el clic derecho de tus carpetas.</p>
+        <div className="flex gap-2">
+          <button className="btn btn-primary" onClick={() => setContextMenu(true)}>
+            Añadir al menú
+          </button>
+          <button className="btn" onClick={() => setContextMenu(false)}>
+            Quitar
+          </button>
+        </div>
+        <p role="status" className="text-muted">
+          {menu}
+        </p>
       </div>
     </Modal>
   );

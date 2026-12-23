@@ -4,7 +4,7 @@ use std::path::Path;
 
 use super::ports::{GitClient, RepositoryReader};
 use crate::domain::graph::layout;
-use crate::domain::models::{CommitInfo, Graph, RepoStatus};
+use crate::domain::models::{CommitInfo, Graph, RepoStatus, Target};
 use crate::domain::Res;
 
 const NO_REMOTE: &str = "Este repositorio no tiene ningún remoto configurado.";
@@ -181,6 +181,101 @@ impl RepositoryService {
         }
     }
 
+    /// Lo que hay en `path`, sin crear ni modificar nada.
+    pub fn target(&self, path: &str) -> Res<Target> {
+        let path = Path::new(path);
+        let folder = path.is_dir();
+        let dir = if folder { Some(path) } else { path.parent() };
+        let dir = dir.ok_or("Ruta no válida.")?.to_string_lossy().into_owned();
+        let name = path
+            .file_name()
+            .map_or_else(|| dir.clone(), |n| n.to_string_lossy().into());
+        let mut target = Target {
+            root: None,
+            scope: String::new(),
+            name,
+            folder,
+            needs_author: !self.git.has_author(&dir),
+            files: vec![],
+        };
+        let Ok(root) = self.reader.root(&dir) else {
+            return Ok(target);
+        };
+        target.scope = self.git.prefix(&dir)?;
+        if !folder {
+            target.scope.push_str(&target.name);
+        }
+        target.files = self.reader.status(&root)?.files;
+        target.files.retain(|f| {
+            if folder {
+                f.path.starts_with(&target.scope)
+            } else {
+                f.path == target.scope
+            }
+        });
+        // Un archivo preparado a medias llega dos veces seguidas; aquí es un solo cambio.
+        target.files.dedup_by(|a, b| a.path == b.path);
+        target.root = Some(root);
+        Ok(target)
+    }
+
+    /// Guarda una versión; la primera vez prepara la carpeta.
+    pub fn save_version(&self, path: &str, note: &str, author: &str) -> Res<()> {
+        if note.trim().is_empty() {
+            return Err("Escribe una nota para reconocer esta versión.".into());
+        }
+        let mut target = self.target(path)?;
+        let dir = match (&target.root, target.folder) {
+            (Some(root), _) => root.clone(),
+            (None, true) => path.to_string(),
+            (None, false) => Path::new(path)
+                .parent()
+                .ok_or("Ruta no válida.")?
+                .to_string_lossy()
+                .into(),
+        };
+        if target.needs_author && author.trim().is_empty() {
+            return Err("Escribe tu nombre.".into());
+        }
+        if target.root.is_none() {
+            check_can_init(Path::new(&dir))?;
+            self.git.init(&dir)?;
+            target = self.target(path)?;
+        }
+        let root = target.root.ok_or("No se pudo preparar la carpeta.")?;
+        if self.reader.status(&root)?.in_progress {
+            return Err("Este proyecto tiene una combinación a medias. Ábrelo en KronoGit para terminarla.".into());
+        }
+        if target.files.is_empty() {
+            return Err("No hay cambios desde la última versión.".into());
+        }
+        if target.needs_author {
+            self.git.set_author(&root, author.trim())?;
+        }
+        self.git.save(&root, &target.scope, note)
+    }
+
+    /// Copia junto al original la versión `oid` de `file`, sin tocar el actual. Devuelve la ruta creada.
+    pub fn restore_copy(&self, root: &str, oid: &str, file: &str) -> Res<String> {
+        let original = Path::new(root).join(file);
+        let folder = original.parent().ok_or("Ruta no válida.")?;
+        std::fs::create_dir_all(folder).map_err(|e| e.to_string())?;
+        let stem = original.file_stem().ok_or("Ruta no válida.")?.to_string_lossy();
+        let ext = original
+            .extension()
+            .map_or_else(String::new, |e| format!(".{}", e.to_string_lossy()));
+        let version = oid.get(..7).unwrap_or(oid);
+        let dest = (1..100)
+            .map(|n| {
+                let extra = if n == 1 { String::new() } else { format!(" {n}") };
+                folder.join(format!("{stem} (versión {version}){extra}{ext}"))
+            })
+            .find(|p| !p.exists())
+            .ok_or("Ya hay demasiadas copias de esta versión.")?;
+        self.git.export(root, oid, file, &dest)?;
+        Ok(dest.to_string_lossy().into())
+    }
+
     /// Recupera un stash por su OID: el índice podría haber cambiado desde que se listó.
     pub fn stash_pop(&self, path: &str, oid: &str) -> Res<()> {
         let index = self
@@ -193,4 +288,18 @@ impl RepositoryService {
             .stash_pop(path, index, false)
             .map_err(|e| format!("No se pudo aplicar limpiamente; el stash se conserva.\n\n{e}"))
     }
+}
+
+/// Evita convertir por error la carpeta personal, o una unidad entera, en un proyecto.
+fn check_can_init(folder: &Path) -> Res<()> {
+    let real = |p: &Path| p.canonicalize().unwrap_or_else(|_| p.to_path_buf());
+    let folder = real(folder);
+    let is_home = ["HOME", "USERPROFILE"]
+        .iter()
+        .filter_map(std::env::var_os)
+        .any(|home| real(Path::new(&home)).starts_with(&folder));
+    if is_home || folder.parent().is_none() {
+        return Err("Esa carpeta es demasiado grande para versionarla entera. Elige una carpeta de un proyecto.".into());
+    }
+    Ok(())
 }

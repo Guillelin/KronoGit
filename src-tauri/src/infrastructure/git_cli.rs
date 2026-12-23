@@ -199,6 +199,56 @@ impl GitClient for GitCli {
             .args(["--", file]);
         Ok(parse_history(&run_raw(cmd, "")?))
     }
+
+    fn init(&self, folder: &str) -> Res<()> {
+        git(folder, &["init", "-q"])?;
+        // Temporales de Office y del sistema: no son documentos del usuario.
+        let exclude = std::path::Path::new(folder).join(".git/info/exclude");
+        std::fs::create_dir_all(exclude.parent().unwrap())
+            .and_then(|_| std::fs::write(exclude, "~$*\n.DS_Store\nThumbs.db\ndesktop.ini\n"))
+            .map_err(|e| e.to_string())
+    }
+
+    fn prefix(&self, folder: &str) -> Res<String> {
+        git(folder, &["rev-parse", "--show-prefix"])
+    }
+
+    fn has_author(&self, folder: &str) -> bool {
+        git(folder, &["config", "user.name"]).is_ok() && git(folder, &["config", "user.email"]).is_ok()
+    }
+
+    fn set_author(&self, folder: &str, name: &str) -> Res<()> {
+        git(folder, &["config", "user.name", name])?;
+        git(folder, &["config", "user.email", "usuario@kronogit.local"]).map(drop)
+    }
+
+    fn save(&self, root: &str, scope: &str, message: &str) -> Res<()> {
+        let scope = if scope.is_empty() { "." } else { scope };
+        let literal = |args: &[&str]| {
+            let mut cmd = git_command(root);
+            cmd.env("GIT_LITERAL_PATHSPECS", "1").args(args).args(["--", scope]);
+            cmd
+        };
+        run(literal(&["add", "-A"]), "")?;
+        run(literal(&["commit", "-F", "-"]), message).map(drop)
+    }
+
+    fn export(&self, root: &str, oid: &str, file: &str, dest: &std::path::Path) -> Res<()> {
+        let oid = revision(Some(oid))?.unwrap_or_default();
+        let out = std::fs::File::create_new(dest).map_err(|e| format!("No se pudo crear la copia: {e}"))?;
+        // Directo al archivo: un documento de Office es binario. `--filters` respeta Git LFS.
+        let result = git_command(root)
+            .args(["cat-file", "--filters", &format!("{oid}:{file}")])
+            .stdout(out)
+            .stderr(Stdio::piped())
+            .output()
+            .map_err(|e| e.to_string())?;
+        if result.status.success() {
+            return Ok(());
+        }
+        let _ = std::fs::remove_file(dest);
+        Err(String::from_utf8_lossy(&result.stderr).trim().to_string())
+    }
 }
 
 fn parse_blame(out: &str) -> Blame {

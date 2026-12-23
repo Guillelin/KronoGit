@@ -1,7 +1,7 @@
 {
   "name": "kronogit",
   "productName": "KronoGit",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Cliente de Git de escritorio 100% local",
   "author": "Guillermo Díaz Lucero",
   "license": "MIT",

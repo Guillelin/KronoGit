@@ -1,0 +1,58 @@
+# Compila los instaladores de los tres sistemas y los deja en un release al subir una etiqueta v*.
+name: release
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  instaladores:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            args: ""
+          - os: ubuntu-22.04
+            args: ""
+          - os: macos-latest
+            args: "--target universal-apple-darwin"
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ runner.os == 'macOS' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+      - name: Dependencias de Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev patchelf rpm
+      - run: npm ci
+      - name: Iconos del Explorador
+        if: runner.os == 'Windows'
+        run: |
+          cargo test --release --manifest-path src-tauri/shell-overlay/Cargo.toml
+          cargo build --release --manifest-path src-tauri/shell-overlay/Cargo.toml
+      - run: npm test
+      # Antes de las pruebas de Rust: la macro de Tauri necesita el frontend compilado.
+      - run: npm run build
+      - run: cargo test --manifest-path src-tauri/Cargo.toml
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          args: ${{ matrix.args }}
+          tagName: ${{ github.ref_name }}
+          releaseName: KronoGit ${{ github.ref_name }}
+          releaseBody: |
+            **Windows:** descarga el archivo `-setup.exe` y ábrelo.
+            **macOS:** descarga el `.dmg` y arrastra KronoGit a Aplicaciones.
+            **Linux:** `.deb` (Ubuntu, Debian), `.rpm` (Fedora) o `.AppImage`.
+          releaseDraft: true
