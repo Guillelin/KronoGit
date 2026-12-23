@@ -113,3 +113,13 @@ export interface FileTarget {
   file: FileChange;
   oid: string | null;
 }
+
+/** La carpeta o archivo sobre el que se abrió la ventana sencilla. */
+export interface Target {
+  root: string | null;
+  scope: string;
+  name: string;
+  folder: boolean;
+  needsAuthor: boolean;
+  files: FileChange[];
+}

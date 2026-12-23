@@ -1,8 +1,8 @@
-import { Columns2, ExternalLink, Rows3 } from "lucide-react";
-import { useMemo, useState, type ReactNode } from "react";
+import { Columns2, ExternalLink, Maximize2, Minimize2, Rows3 } from "lucide-react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useLoad } from "../../application/useLoad";
 import { useStored } from "../../application/useStored";
-import { git } from "../../container";
+import { desktop, git } from "../../container";
 import { toSplitRows } from "../../domain/diff";
 import { isUncommitted, type DiffLine, type FileDiff, type FileTarget } from "../../domain/git";
 
@@ -200,12 +200,24 @@ export function FileInspector({ target, version, onOpenCommit, onPopOut }: Props
   const [view, setView] = useState<View>("diff");
   // El panel y la ventana recuerdan su preferencia por separado: el espacio es muy distinto.
   const [split, setSplit] = useStored(onPopOut ? "splitPanel" : "splitWindow", !onPopOut);
+  const [expanded, setExpanded] = useState(false);
+  useEffect(() => {
+    if (!expanded) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setExpanded(false);
+    window.addEventListener("keydown", onKey);
+    // Expandido parece una ventana aparte: su X debe volver a la aplicación, no cerrarla.
+    const restoreClose = desktop.interceptClose(() => setExpanded(false));
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      restoreClose();
+    };
+  }, [expanded]);
   const { file, oid } = target;
   const isNew = !oid && (file.status === "untracked" || file.status === "added");
   const props = { target, version, onOpenCommit };
 
   return (
-    <section className="flex min-h-0 flex-1 flex-col" aria-label={file.path}>
+    <section className={`flex min-h-0 flex-1 flex-col ${expanded ? "expanded fixed inset-0 z-20 bg-panel" : ""}`} aria-label={file.path}>
       <header className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-line px-2 py-1.5">
         <span className="min-w-0 flex-1 basis-40 truncate px-1" title={file.path}>
           {file.path} {!oid && <span className="text-muted">{file.staged ? "(incluido en el commit)" : "(no incluido)"}</span>}
@@ -219,11 +231,21 @@ export function FileInspector({ target, version, onOpenCommit, onPopOut }: Props
           <button className="icon-btn" disabled={view !== "diff"} aria-label={split ? "Ver en una columna" : "Ver lado a lado"} title={split ? "Ver en una columna" : "Ver lado a lado"} onClick={() => setSplit(!split)}>
             {split ? <Rows3 size={14} /> : <Columns2 size={14} />}
           </button>
-          {onPopOut && (
-            <button className="icon-btn" aria-label="Abrir en otra ventana" title="Abrir en otra ventana" onClick={() => onPopOut(target)}>
-              <ExternalLink size={14} />
-            </button>
-          )}
+          {onPopOut &&
+            (expanded ? (
+              <>
+                <button className="icon-btn" aria-label="Abrir en otra ventana" title="Abrir en otra ventana" onClick={() => onPopOut(target)}>
+                  <ExternalLink size={14} />
+                </button>
+                <button className="btn" onClick={() => setExpanded(false)}>
+                  <Minimize2 size={14} /> Reducir <span className="text-muted">Esc</span>
+                </button>
+              </>
+            ) : (
+              <button className="btn" title="Ver en grande" onClick={() => setExpanded(true)}>
+                <Maximize2 size={14} /> Expandir
+              </button>
+            ))}
         </span>
       </header>
       {view === "diff" ? (

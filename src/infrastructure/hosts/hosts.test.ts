@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 import { parseAzureRemote } from "../../domain/azureRemote";
 import { statusBySha, type PipelineRun, type RunStatus } from "../../domain/hosting";
 import { providerFor } from ".";
+import { azureRepos } from "./azureDevOpsProvider";
 
 async function requestedUrl(remote: string) {
   const urls: string[] = [];
@@ -35,6 +36,12 @@ test("reconoce los remotos de Azure DevOps", () => {
     expect(parseAzureRemote(remote)).toEqual(expected);
   expect(parseAzureRemote("https://dev.azure.com/org/_git/repo")).toEqual(["org", "repo", "repo"]);
   expect(parseAzureRemote("https://org.visualstudio.com/DefaultCollection/_git/repo")).toEqual(["org", "repo", "repo"]);
+});
+
+test("lista los repositorios de una organización, por proyecto", async () => {
+  const repo = (project: string, name: string) => ({ name, remoteUrl: `u/${name}`, project: { name: project } });
+  const repos = await azureRepos("org", async () => JSON.stringify({ value: [repo("B", "x"), repo("A", "z"), repo("A", "y")] }));
+  expect(repos.map((r) => `${r.project}/${r.name}`)).toEqual(["A/y", "A/z", "B/x"]);
 });
 
 test("los demás hosts no tienen proveedor", () => {

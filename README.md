@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/versión-0.1.0-7c8cff" alt="Versión 0.1.0">
+  <img src="https://img.shields.io/badge/versión-0.2.0-7c8cff" alt="Versión 0.2.0">
   <img src="https://img.shields.io/badge/Tauri-2-24c8db" alt="Tauri 2">
   <img src="https://img.shields.io/badge/Rust-estable-e5b454" alt="Rust estable">
   <img src="https://img.shields.io/badge/React-19-4cc3e8" alt="React 19">
@@ -13,6 +13,7 @@
 
 <p align="center">
   <a href="#qué-puedes-hacer">Qué puedes hacer</a> ·
+  <a href="#desde-tus-carpetas">Desde tus carpetas</a> ·
   <a href="#instalación">Instalación</a> ·
   <a href="#desarrollo">Desarrollo</a> ·
   <a href="#arquitectura">Arquitectura</a> ·
@@ -27,17 +28,51 @@ KronoGit es un cliente de Git de escritorio que muestra tu historial como un gra
 
 | | |
 |---|---|
+| **Versionar sin saber Git** | Guarda y recupera versiones con clic derecho, sin abrir la aplicación ni aprender comandos. |
 | **Ver el historial** | Grafo de ramas y merges, con etiquetas para ramas, remotos, tags y `HEAD`. |
 | **Sincronizar en un clic** | Baja, integra y sube. Si hay conflictos, lo revierte y tu rama queda como estaba. |
 | **Cambiar de rama sin miedo** | El auto-stash lleva tus cambios sin guardar a la otra rama. Si chocan, los conserva en el stash. |
 | **Preparar commits** | Marca los archivos que quieras incluir, escribe el mensaje y pulsa Ctrl+Enter. |
 | **Investigar un archivo** | Diferencias, autoría línea por línea e historial, también en otra ventana y lado a lado. |
 | **Seguir tu CI/CD** | Estado junto a cada commit, jobs, logs y pull requests de GitHub y Azure DevOps. |
+| **Aprender mientras usas** | Ayuda animada en el botón **?**: dónde está cada cosa y cómo trabajar con GitFlow. |
 | **Ponerlo a tu gusto** | Tema claro u oscuro y paneles que se redimensionan arrastrando. |
 
 Y te acompaña **Krono**, que trabaja, celebra o se entristece según cómo vaya la operación.
 
 ![Autoría de cada línea de un archivo](docs/img/autoria.png)
+
+## Desde tus carpetas
+
+Clic derecho sobre un archivo o carpeta y entra en **KronoGit**:
+
+| Opción | Qué hace |
+|---|---|
+| **Guardar versión** | Muestra lo que cambió y pide una nota. La primera vez prepara la carpeta |
+| **Ver versiones** | Lista las versiones por fecha. **Recuperar** crea una copia junto al original, sin sobrescribirlo |
+| **Sincronizar**, **Bajar** y **Subir cambios** | Comparten el proyecto con su repositorio remoto |
+| **Abrir en KronoGit** | Abre el proyecto en la ventana completa |
+
+La ventana muestra siempre a qué repositorio, rama y carpeta apunta lo que has elegido.
+
+| Sistema | Dónde aparece el menú |
+|---|---|
+| Windows 11 | **Mostrar más opciones → KronoGit** |
+| macOS | **Acciones rápidas** o **Servicios** |
+| Linux | **Scripts → KronoGit** en Nautilus, Nemo y Caja; menú **KronoGit** en Dolphin |
+
+El menú se activa al abrir la aplicación instalada y se puede quitar desde **Acerca de**.
+
+### Marcas de estado (solo Windows)
+
+El Explorador marca cada archivo y carpeta de un repositorio:
+
+| Punto | Significa |
+|---|---|
+| Verde pequeño | Sin cambios |
+| Naranja | Modificado, o carpeta con algo borrado |
+| Azul | Nuevo |
+| Rojo | En conflicto |
 
 ### Compatibilidad con hosts
 
@@ -50,17 +85,24 @@ Y te acompaña **Krono**, que trabaja, celebra o se entristece según cómo vaya
 
 ## Instalación
 
-Necesitas **Git 2.27 o posterior** en el PATH. En Windows, Git incluye el gestor de credenciales que usa el inicio de sesión.
+Descarga el archivo de tu sistema desde [Releases](https://github.com/Guillelin/KronoGit/releases):
 
-Los instaladores se generan al [compilar](#desarrollo), en `src-tauri/target/release/bundle/`:
+| Sistema | Archivo | Cómo instalar | Git |
+|---|---|---|---|
+| Windows | `KronoGit_…_x64-setup.exe` | Ábrelo y sigue el asistente | El instalador ofrece instalarlo |
+| macOS (Intel y Apple) | `KronoGit_…_universal.dmg` | Arrastra KronoGit a Aplicaciones | `xcode-select --install` |
+| Ubuntu y Debian | `.deb` | Doble clic | Se instala solo |
+| Fedora | `.rpm` | Doble clic | Se instala solo |
+| Otras distribuciones | `.AppImage` | Dale permiso de ejecución y ábrelo | Instálalo con tu gestor de paquetes |
 
-| Sistema | Archivo | Estado |
-|---|---|---|
-| Windows | `nsis/KronoGit_0.1.0_x64-setup.exe` o `msi/KronoGit_0.1.0_x64_es-ES.msi` | Compilado; la app está probada en Windows 11 |
-| macOS | `dmg/` | Configurado, aún sin compilar ni probar |
+El menú **KronoGit** del clic derecho se activa al abrir la aplicación por primera vez. Las marcas de estado en los archivos solo existen en Windows.
 
 > [!NOTE]
-> Los instaladores no están firmados, así que Windows SmartScreen puede mostrar una advertencia.
+> Las versiones publicadas llevan todo incluido. Los instaladores no están firmados con un certificado. En Windows, SmartScreen: **Más información → Ejecutar de todas formas**. En macOS: **Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente**.
+
+### Publicar una versión
+
+Actualiza la versión en `package.json`, `tauri.conf.json` y `Cargo.toml`, y sube una etiqueta `v…`. GitHub Actions compila los tres sistemas y deja un borrador de release para revisar y publicar.
 
 ### Primeros pasos
 
@@ -83,7 +125,14 @@ Los instaladores se generan al [compilar](#desarrollo), en `src-tauri/target/rel
 ```sh
 npm install
 npm run tauri dev      # desarrollo con recarga en caliente
-npm run tauri build    # ejecutable e instaladores del sistema actual
+npm run tauri build    # ejecutable e instaladores del sistema actual (en Windows, compila antes shell-overlay)
+```
+
+**Marcas del Explorador sin instalador** (Windows; reinicia después el Explorador)
+
+```sh
+cargo build --release --manifest-path src-tauri/shell-overlay/Cargo.toml
+powershell -ExecutionPolicy Bypass -File src-tauri/shell-overlay/instalar.ps1   # -Quitar para desinstalar
 ```
 
 **Pruebas**
@@ -91,6 +140,7 @@ npm run tauri build    # ejecutable e instaladores del sistema actual
 ```sh
 npm test                                              # frontend y reglas de arquitectura
 cargo test --manifest-path src-tauri/Cargo.toml       # backend, contra repositorios Git reales
+cargo test --manifest-path src-tauri/shell-overlay/Cargo.toml   # marcas del Explorador (Windows)
 ```
 
 ## Arquitectura

@@ -1,6 +1,7 @@
-import { LogIn, LogOut, UserRound, X } from "lucide-react";
+import { ChevronRight, LogIn, LogOut, UserRound, X } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
-import { credentials, github } from "../../container";
+import { azureRepos, credentials, github } from "../../container";
+import { useLoad } from "../../application/useLoad";
 import { parseAzureRemote } from "../../domain/azureRemote";
 import { useStored } from "../../application/useStored";
 import { Modal } from "./Modal";
@@ -10,6 +11,7 @@ interface ModalProps {
   remoteUrl: string | null;
   onClose(): void;
   onChanged(): void;
+  onClone(url: string): void;
 }
 
 function Section({ title, error, children }: { title: string; error: string; children: ReactNode }) {
@@ -128,16 +130,165 @@ interface HostProps {
   initial: string[];
   suggested: string | null;
   placeholder: string;
-  /** Busca nombres con sesión ya guardada en el equipo. */
-  discover?(): Promise<string[]>;
   toUrl(name: string): string;
   /** Convierte lo escrito (también una URL pegada) en el nombre a guardar. */
   parse(text: string): string;
   onChanged(): void;
 }
 
-/** Azure DevOps y GitLab: GCM no sabe listar sus sesiones, así que se recuerdan los nombres. */
-function HostAccounts({ title, storageKey, initial, suggested, placeholder, discover, toUrl, parse, onChanged }: HostProps) {
+function AzureRepos({ org, onClone }: { org: string; onClone(url: string): void }) {
+  const [repos, error] = useLoad(() => azureRepos(org), org);
+  if (error) return <p className="px-3 py-1 break-words text-bad select-text">No se pudieron listar: {error}</p>;
+  if (!repos) return <p className="px-3 py-1 text-muted">Cargando…</p>;
+  if (!repos.length) return <p className="px-3 py-1 text-muted">No tienes repositorios aquí.</p>;
+  return (
+    <ul className="max-h-60 overflow-y-auto pb-1">
+      {repos.map((r, i) => (
+        <li key={r.url}>
+          {r.project !== repos[i - 1]?.project && <p className="px-3 pt-2 text-[12px] font-medium text-muted">{r.project}</p>}
+          <div className="flex items-center gap-2 py-0.5 pr-2 pl-6">
+            <span className="min-w-0 flex-1 truncate">{r.name}</span>
+            <button className="btn" aria-label={`Clonar ${r.name}`} onClick={() => onClone(r.url)}>
+              Clonar
+            </button>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const azureUrl = (org: string) => `https://dev.azure.com/${org}`;
+
+/** Una sola sesión a la vista: Git guarda una credencial por organización, pero se cierran todas juntas. */
+function AzureAccounts({ suggested, onChanged, onClone }: { suggested: string | null; onChanged(): void; onClone(url: string): void }) {
+  const [names, setNames] = useStored<string[]>("azureOrgs", []);
+  const [active, setActive] = useState<Record<string, boolean> | null>(null);
+  const [text, setText] = useState(suggested && !names.includes(suggested) ? suggested : "");
+  const [open, setOpen] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [error, setError] = useState("");
+  const name = parseOrg(text);
+  const connected = names.filter((n) => active?.[n]);
+
+  async function check(list: string[]) {
+    const entries = await Promise.all(list.map(async (n) => [n, await credentials.exists(azureUrl(n))] as const));
+    setActive(Object.fromEntries(entries));
+  }
+
+  async function attempt(action: () => Promise<string[]>) {
+    setBusy(true);
+    setError("");
+    try {
+      const list = await action();
+      setNames(list);
+      await check(list);
+    } catch (e) {
+      setError(String(e));
+    }
+    setBusy(false);
+  }
+
+  useEffect(() => void attempt(async () => [...new Set([...names, ...(await credentials.azureOrgs())])].sort()), []);
+
+  // Se detiene en el primer fallo, para no encadenar ventanas si el usuario cancela.
+  const login = (orgs: string[]) =>
+    attempt(async () => {
+      const list = [...new Set([...names, ...orgs])].sort();
+      try {
+        for (const org of orgs) await credentials.login(azureUrl(org));
+      } catch (e) {
+        setNames(list);
+        await check(list);
+        throw e;
+      }
+      setText("");
+      onChanged();
+      return list;
+    });
+
+  const logoutAll = () =>
+    attempt(async () => {
+      for (const org of connected) await credentials.logout(azureUrl(org));
+      setConfirming(false);
+      setOpen(null);
+      onChanged();
+      return names;
+    });
+
+  return (
+    <Section title="Azure DevOps" error={error}>
+      {!active && !error && <p className="text-muted">Comprobando…</p>}
+      {active && !connected.length && (
+        <form
+          className="space-y-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void login(names.length ? names : [name]);
+          }}
+        >
+          {!names.length && <input className="field" aria-label="Organización de Azure DevOps" placeholder="Tu organización o la URL de un repositorio" disabled={busy} value={text} onChange={(e) => setText(e.target.value)} />}
+          <button className="btn btn-primary w-full" disabled={busy || (!names.length && !name)}>
+            <LogIn size={13} /> {busy ? "Continúa en la ventana de inicio de sesión…" : "Iniciar sesión en Azure DevOps"}
+          </button>
+        </form>
+      )}
+      {connected.length > 0 && (
+        <>
+          <div className="flex items-center gap-2">
+            <p className="flex-1">
+              Conectado a {connected.length} {connected.length === 1 ? "organización" : "organizaciones"}
+            </p>
+            <button className="btn" disabled={busy} onClick={() => (confirming ? void logoutAll() : setConfirming(true))}>
+              <LogOut size={13} /> {confirming ? "Confirmar: cerrar todas" : "Cerrar sesión"}
+            </button>
+          </div>
+          <ul className="space-y-2">
+            {names.map((org) => (
+              <li key={org} className="rounded-md border border-line bg-bg">
+                <div className="flex items-center gap-1 pr-2">
+                  {active![org] ? (
+                    <button className="row py-2" aria-expanded={open === org} onClick={() => setOpen(open === org ? null : org)}>
+                      <ChevronRight size={14} className={`shrink-0 text-muted ${open === org ? "rotate-90" : ""}`} />
+                      <span className="truncate font-medium">{org}</span>
+                    </button>
+                  ) : (
+                    <>
+                      <span className="min-w-0 flex-1 truncate px-3 py-2 text-muted">{org} · sin sesión</span>
+                      <button className="btn" disabled={busy} onClick={() => login([org])}>
+                        Conectar
+                      </button>
+                      <button className="icon-btn" disabled={busy} aria-label={`Quitar ${org} de la lista`} title="Quitar de la lista" onClick={() => setNames((list) => list.filter((x) => x !== org))}>
+                        <X size={13} />
+                      </button>
+                    </>
+                  )}
+                </div>
+                {open === org && active![org] && <AzureRepos org={org} onClone={onClone} />}
+              </li>
+            ))}
+          </ul>
+          <form
+            className="flex gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (name && !busy) void login([name]);
+            }}
+          >
+            <input className="field" aria-label="Añadir organización" placeholder="Añadir organización o URL" disabled={busy} value={text} onChange={(e) => setText(e.target.value)} />
+            <button className="btn h-auto" disabled={!name || busy}>
+              <LogIn size={13} /> Conectar
+            </button>
+          </form>
+        </>
+      )}
+    </Section>
+  );
+}
+
+/** GitLab: GCM no sabe listar sus sesiones, así que se recuerdan los nombres. */
+function HostAccounts({ title, storageKey, initial, suggested, placeholder, toUrl, parse, onChanged }: HostProps) {
   const [names, setNames] = useStored<string[]>(storageKey, initial);
   const [text, setText] = useState(suggested && !names.includes(suggested) ? suggested : "");
   const [busy, setBusy] = useState(false);
@@ -146,8 +297,6 @@ function HostAccounts({ title, storageKey, initial, suggested, placeholder, disc
   const [version, setVersion] = useState(0);
   const name = parse(text);
   const add = (found: string[]) => setNames((list) => [...new Set([...list, ...found])]);
-
-  useEffect(() => void discover?.().then(add), []);
 
   async function login() {
     setBusy(true);
@@ -200,23 +349,13 @@ function parseOrg(text: string) {
   );
 }
 
-export function AccountsModal({ remoteUrl, onClose, onChanged }: ModalProps) {
+export function AccountsModal({ remoteUrl, onClose, onChanged, onClone }: ModalProps) {
   const remoteHost = remoteUrl && /^https:/i.test(remoteUrl) ? hostOf(remoteUrl) : "";
   return (
     <Modal title="Cuentas" onClose={onClose}>
       <div className="space-y-5">
         <GitHubAccounts onChanged={onChanged} />
-        <HostAccounts
-          title="Azure DevOps"
-          storageKey="azureOrgs"
-          initial={[]}
-          suggested={remoteUrl && (parseAzureRemote(remoteUrl)?.[0] ?? null)}
-          placeholder="Organización o URL del repositorio"
-          discover={credentials.azureOrgs}
-          toUrl={(org) => `https://dev.azure.com/${org}`}
-          parse={parseOrg}
-          onChanged={onChanged}
-        />
+        <AzureAccounts suggested={remoteUrl && (parseAzureRemote(remoteUrl)?.[0] ?? null)} onChanged={onChanged} onClone={onClone} />
         <HostAccounts
           title="GitLab"
           storageKey="gitlabHosts"

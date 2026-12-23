@@ -160,6 +160,20 @@ pub struct FileCommit {
     pub file: FileChange,
 }
 
+/// La carpeta o archivo sobre el que se abrió la ventana sencilla.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Target {
+    /// `None` si todavía no se ha guardado ninguna versión ahí.
+    pub root: Option<String>,
+    /// Ruta desde la raíz; vacía si es la propia raíz.
+    pub scope: String,
+    pub name: String,
+    pub folder: bool,
+    pub needs_author: bool,
+    pub files: Vec<FileChange>,
+}
+
 pub struct Credential {
     pub user: String,
     pub secret: String,

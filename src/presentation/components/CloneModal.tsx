@@ -2,8 +2,8 @@ import { useState } from "react";
 import { desktop, git } from "../../container";
 import { Modal } from "./Modal";
 
-export function CloneModal({ onClose, onCloned }: { onClose(): void; onCloned(path: string): void }) {
-  const [url, setUrl] = useState("");
+export function CloneModal({ initialUrl = "", onClose, onCloned }: { initialUrl?: string; onClose(): void; onCloned(path: string): void }) {
+  const [url, setUrl] = useState(initialUrl);
   const [parent, setParent] = useState("");
   const [cloning, setCloning] = useState(false);
   const [error, setError] = useState("");

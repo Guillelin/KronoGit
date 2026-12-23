@@ -10,7 +10,10 @@ pub struct GitCredentials;
 /// Ejecuta `git credential <action>`. Solo `interactive` puede abrir ventanas de inicio de sesión.
 fn git_credential(cwd: &str, action: &str, input: &str, interactive: bool) -> Res<String> {
     let mut cmd = git_command(cwd);
-    if !interactive {
+    if interactive {
+        // El usuario pulsó «iniciar sesión»: un `never` heredado del entorno no debe impedirlo.
+        cmd.env_remove("GCM_INTERACTIVE");
+    } else {
         cmd.env("GCM_INTERACTIVE", "never");
     }
     cmd.env("GIT_ASKPASS", "").env("SSH_ASKPASS", "").args([
@@ -27,6 +30,7 @@ fn git_credential(cwd: &str, action: &str, input: &str, interactive: bool) -> Re
 
 fn gcm_github(args: &[&str]) -> Res<String> {
     let mut cmd = git_command(&temp_dir());
+    cmd.env_remove("GCM_INTERACTIVE");
     cmd.args(["credential-manager", "github"]).args(args);
     run(cmd, "").map_err(|e| {
         if e.contains("is not a git command") {

@@ -9,6 +9,7 @@ use crate::application::ports::HostApi;
 use crate::application::repository::RepositoryService;
 use crate::domain::models::*;
 use crate::domain::Res;
+use crate::infrastructure::context_menu;
 
 pub struct App {
     pub repos: RepositoryService,
@@ -107,6 +108,35 @@ pub fn unstage(app: State<App>, path: String, files: Vec<String>) -> Res<()> {
 #[tauri::command(async)]
 pub fn commit(app: State<App>, path: String, message: String) -> Res<()> {
     app.repos.commit(&path, &message)
+}
+
+/// Lo que pidió el menú del clic derecho: `kronogit --guardar <ruta>` o `--versiones <ruta>`.
+#[tauri::command]
+pub fn launch_target() -> Option<(String, String)> {
+    let mut args = std::env::args().skip(1);
+    let action = args.next()?.strip_prefix("--")?.to_string();
+    let path = std::path::absolute(args.next()?).ok()?;
+    Some((action, path.to_string_lossy().into()))
+}
+
+#[tauri::command(async)]
+pub fn quick_target(app: State<App>, path: String) -> Res<Target> {
+    app.repos.target(&path)
+}
+
+#[tauri::command(async)]
+pub fn save_version(app: State<App>, path: String, note: String, author: String) -> Res<()> {
+    app.repos.save_version(&path, &note, &author)
+}
+
+#[tauri::command(async)]
+pub fn restore_copy(app: State<App>, path: String, oid: String, file: String) -> Res<String> {
+    app.repos.restore_copy(&path, &oid, &file)
+}
+
+#[tauri::command(async)]
+pub fn set_context_menu(enabled: bool) -> Res<()> {
+    context_menu::set(enabled)
 }
 
 #[tauri::command(async)]

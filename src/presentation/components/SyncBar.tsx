@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, ChevronDown, CloudDownload, GitBranch, Info, Moon, RefreshCw, Sun, UserRound } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, CircleHelp, CloudDownload, GitBranch, Info, Moon, RefreshCw, Sun, UserRound } from "lucide-react";
 import type { RepoStatus } from "../../domain/git";
 import { Mascot, type Mood } from "./Mascot";
 
@@ -15,9 +15,10 @@ interface Props {
   onTheme(): void;
   onAccounts(): void;
   onAbout(): void;
+  onTour(): void;
 }
 
-export function SyncBar({ status, busy, mood, onBranch, onFetch, onPull, onPush, onSync, light, onTheme, onAccounts, onAbout }: Props) {
+export function SyncBar({ status, busy, mood, onBranch, onFetch, onPull, onPush, onSync, light, onTheme, onAccounts, onAbout, onTour }: Props) {
   const disabled = !!busy || !status?.remoteUrl;
   const blocked = disabled || !status?.branch || status.inProgress;
   return (
@@ -67,6 +68,9 @@ export function SyncBar({ status, busy, mood, onBranch, onFetch, onPull, onPush,
       </button>
       <button className="icon-btn" aria-label={light ? "Usar tema oscuro" : "Usar tema claro"} title={light ? "Usar tema oscuro" : "Usar tema claro"} onClick={onTheme}>
         {light ? <Moon size={15} /> : <Sun size={15} />}
+      </button>
+      <button className="icon-btn" aria-label="¿Qué puedo hacer aquí?" title="¿Qué puedo hacer aquí?" onClick={onTour}>
+        <CircleHelp size={15} />
       </button>
       <button className="icon-btn" aria-label="Acerca de KronoGit" title="Acerca de KronoGit" onClick={onAbout}>
         <Info size={15} />

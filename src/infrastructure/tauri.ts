@@ -25,6 +25,9 @@ export const git: GitGateway = {
   commit: (path, message) => invoke("commit", { path, message }),
   switchBranch: (path, name, remote, autoStash) => invoke("switch_branch", { path, name, remote, autoStash }),
   stashPop: (path, oid) => invoke("stash_pop", { path, oid }),
+  target: (path) => invoke("quick_target", { path }),
+  saveVersion: (path, note, author) => invoke("save_version", { path, note, author }),
+  restoreCopy: (root, oid, file) => invoke("restore_copy", { path: root, oid, file }),
 };
 
 export const github: GitHubAccountsGateway = {
@@ -44,6 +47,15 @@ export const hostGet: HostRequest = (path, url, accept = "application/json") => 
 
 export const desktop: DesktopGateway = {
   version: getVersion,
+  launchTarget: () => invoke("launch_target"),
+  setContextMenu: (enabled) => invoke("set_context_menu", { enabled }),
+  interceptClose: (handler) => {
+    const listening = getCurrentWindow().onCloseRequested((event) => {
+      event.preventDefault();
+      handler();
+    });
+    return () => void listening.then((stop) => stop());
+  },
   pickFolder: () => open({ directory: true }),
   setTheme: (theme) => void getCurrentWindow().setTheme(theme),
   openFileWindow: (target) =>

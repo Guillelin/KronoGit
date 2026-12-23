@@ -1,5 +1,5 @@
 import { FolderOpen, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { usePipelines } from "../application/usePipelines";
 import { useRepository, type RepoAction } from "../application/useRepository";
 import { useStored } from "../application/useStored";
@@ -17,13 +17,15 @@ import { Mascot } from "./components/Mascot";
 import { Sidebar } from "./components/Sidebar";
 import { Splitter } from "./components/Splitter";
 import { SyncBar } from "./components/SyncBar";
+import { Tour } from "./components/Tour";
+import { HelpModal } from "./components/HelpModal";
 import { useTheme } from "./useTheme";
 
 const SIDEBAR = 288;
 const DETAIL = 560;
 const COMMIT_BOX = 300;
 
-export default function App() {
+export default function App({ initialPath }: { initialPath?: string }) {
   const [repos, setRepos] = useStored<string[]>("repos", []);
   const [active, setActive] = useStored<string | null>("active", null);
   const [autoStash, setAutoStash] = useStored("autoStash", true);
@@ -31,12 +33,13 @@ export default function App() {
   const [detailSize, setDetailSize] = useStored("size.detail", DETAIL);
   const [commitBoxSize, setCommitBoxSize] = useStored("size.commitBox", COMMIT_BOX);
   const [theme, toggleTheme] = useTheme();
+  const [cloneUrl, setCloneUrl] = useState("");
   const [oid, setOid] = useState<string | null>(null);
   const [file, setFile] = useState<FileChange | null>(null);
   /** Archivo a mostrar al abrir un commit desde la autoría o el historial. */
   const [focus, setFocus] = useState<string | null>(null);
   const [tab, setTab] = useState<"diff" | "ci">("diff");
-  const [modal, setModal] = useState<"about" | "accounts" | "branch" | "clone" | null>(null);
+  const [modal, setModal] = useState<"about" | "accounts" | "branch" | "clone" | "tour" | null>(null);
 
   const { snapshot, busy, happy, notice, setNotice, run, loadMore } = useRepository(git, active);
   const status = snapshot?.status ?? null;
@@ -72,6 +75,20 @@ export default function App() {
     }
   }
 
+  // El menú del clic derecho queda activo sin pasos extra, salvo que se haya quitado desde «Acerca de».
+  useEffect(() => {
+    if (!import.meta.env.DEV && !localStorage.getItem("menuOff")) void desktop.setContextMenu(true).catch(() => {});
+  }, []);
+
+  // «Abrir en KronoGit» desde el explorador.
+  useEffect(() => {
+    if (!initialPath) return;
+    void git.target(initialPath).then(
+      ({ root }) => (root ? addRepo(root) : setNotice({ text: "Esa carpeta todavía no tiene versiones guardadas.", error: true })),
+      (e) => setNotice({ text: String(e), error: true }),
+    );
+  }, [initialPath]);
+
   async function openRepo() {
     const path = await desktop.pickFolder();
     if (path) await addRepo(path);
@@ -104,6 +121,7 @@ export default function App() {
         onTheme={toggleTheme}
         onAccounts={() => setModal("accounts")}
         onAbout={() => setModal("about")}
+        onTour={() => setModal("tour")}
       />
       {status?.inProgress && (
         <p className="shrink-0 bg-warn/15 px-3 py-2 text-warn">
@@ -198,23 +216,27 @@ export default function App() {
           </>
         ) : (
           !active && (
-            <div className="m-auto space-y-4 text-center">
-              <div className="mascot-float flex justify-center">
-                <Mascot size={150} />
-              </div>
-              <p className="text-[15px]">Hola, soy Krono. Abre un repositorio para ver su historial.</p>
-              <div className="flex justify-center gap-2">
-                <button className="btn btn-primary" onClick={openRepo}>
-                  <FolderOpen size={14} /> Abrir carpeta
-                </button>
-                <button className="btn" onClick={() => setModal("clone")}>
-                  Clonar repositorio
-                </button>
+            <div className="flex min-w-0 flex-1 overflow-y-auto p-4">
+              <div className="m-auto w-full max-w-xl space-y-4 text-center">
+                <div className="mascot-float flex justify-center">
+                  <Mascot size={90} />
+                </div>
+                <p className="text-[15px]">Hola, soy Krono. Abre un repositorio para ver su historial.</p>
+                <div className="flex justify-center gap-2">
+                  <button className="btn btn-primary" onClick={openRepo}>
+                    <FolderOpen size={14} /> Abrir carpeta
+                  </button>
+                  <button className="btn" onClick={() => setModal("clone")}>
+                    Clonar repositorio
+                  </button>
+                </div>
+                <Tour />
               </div>
             </div>
           )
         )}
       </div>
+      {modal === "tour" && <HelpModal onClose={() => setModal(null)} />}
       {modal === "about" && <AboutModal onClose={() => setModal(null)} />}
       {modal === "branch" && snapshot && (
         <BranchModal
@@ -229,11 +251,19 @@ export default function App() {
           }}
         />
       )}
-      {modal === "accounts" && <AccountsModal remoteUrl={remoteUrl ?? null} onClose={() => setModal(null)} onChanged={loadRuns} />}
+      {modal === "accounts" && <AccountsModal remoteUrl={remoteUrl ?? null} onClose={() => setModal(null)} onChanged={loadRuns} onClone={(url) => {
+        setCloneUrl(url);
+        setModal("clone");
+      }} />}
       {modal === "clone" && (
         <CloneModal
-          onClose={() => setModal(null)}
+          initialUrl={cloneUrl}
+          onClose={() => {
+            setCloneUrl("");
+            setModal(null);
+          }}
           onCloned={(path) => {
+            setCloneUrl("");
             setModal(null);
             void addRepo(path);
           }}
