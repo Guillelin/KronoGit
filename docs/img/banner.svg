@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 280" role="img" aria-label="KronoGit, con su mascota Krono">
+<style>/* Mascota y microanimaciones: solo transform y opacity, y nada si el sistema pide menos movimiento. */
+@media (prefers-reduced-motion: no-preference) {
+  .mascot * {
+    transform-box: view-box;
+  }
+  .mascot-body {
+    transform-origin: 60px 109px;
+  }
+  .mascot-antenna {
+    transform-origin: 60px 34px;
+    animation: sway 4s ease-in-out infinite;
+  }
+  .mascot-eyes {
+    transform-origin: 60px 62px;
+    animation: blink 5s infinite;
+  }
+  .mascot-arm-left {
+    transform-origin: 24px 72px;
+  }
+  .mascot-arm-right {
+    transform-origin: 96px 72px;
+  }
+  .mascot-minute,
+  .mascot-hour {
+    transform-origin: 60px 67px;
+    animation: turn 0.9s linear infinite;
+  }
+  .mascot-hour {
+    animation-duration: 3.6s;
+  }
+  .mascot-working .mascot-body {
+    animation: wobble 0.6s ease-in-out infinite;
+  }
+  .mascot-happy .mascot-body {
+    animation: jump 0.6s ease-out 3;
+  }
+  .mascot-happy .mascot-arm-left {
+    animation: cheer-left 0.3s ease-in-out 6 alternate;
+  }
+  .mascot-happy .mascot-arm-right {
+    animation: cheer-right 0.3s ease-in-out 6 alternate;
+  }
+  .mascot-confetti {
+    transform-origin: 60px 60px;
+    animation: burst 0.9s ease-out 2 both;
+  }
+  .mascot-sad .mascot-body {
+    animation: shake 0.45s ease-in-out;
+  }
+  .mascot-sad .mascot-antenna {
+    animation: none;
+    transform: rotate(18deg);
+  }
+  .mascot-float {
+    animation: float 3.5s ease-in-out infinite;
+  }
+
+  dialog[open] {
+    animation: pop 0.18s ease-out;
+  }
+  .slide-in {
+    animation: slide-in 0.2s ease-out;
+  }
+  .head-pulse {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: pulse-out 2.4s ease-out infinite;
+  }
+  .btn:active:not(:disabled) {
+    transform: scale(0.96);
+  }
+}
+.btn {
+  transition:
+    transform 0.1s,
+    filter 0.15s,
+    border-color 0.15s;
+}
+.head-pulse {
+  opacity: 0;
+}
+
+@keyframes sway {
+  50% { transform: rotate(7deg); }
+}
+@keyframes blink {
+  0%, 94%, 100% { transform: scaleY(1); }
+  97% { transform: scaleY(0.1); }
+}
+@keyframes turn {
+  to { transform: rotate(360deg); }
+}
+@keyframes wobble {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3deg); }
+}
+@keyframes jump {
+  0%, 100% { transform: translateY(0) scale(1.06, 0.94); }
+  45% { transform: translateY(-9px) scale(0.97, 1.03); }
+}
+@keyframes cheer-left {
+  from { transform: rotate(70deg); }
+  to { transform: rotate(120deg); }
+}
+@keyframes cheer-right {
+  from { transform: rotate(-70deg); }
+  to { transform: rotate(-120deg); }
+}
+@keyframes burst {
+  from { transform: scale(0.4); opacity: 0; }
+  40% { opacity: 1; }
+  to { transform: scale(1.12); opacity: 0; }
+}
+@keyframes shake {
+  25%, 75% { transform: translateX(-4px); }
+  50% { transform: translateX(4px); }
+}
+@keyframes float {
+  50% { transform: translateY(-6px); }
+}
+@keyframes pop {
+  from { transform: scale(0.96) translateY(6px); opacity: 0; }
+}
+@keyframes slide-in {
+  from { transform: translateY(-8px); opacity: 0; }
+}
+@keyframes pulse-out {
+  0% { transform: scale(0.8); opacity: 0.8; }
+  70%, 100% { transform: scale(2.2); opacity: 0; }
+}
+</style>
+<rect width="960" height="280" rx="20" fill="#0b0d10"/>
+<g fill="none" stroke-width="4" stroke-linecap="round" opacity=".35"><path d="M850 0v280" stroke="#7c8cff"/><path d="M850 60c0 40 50 30 50 70v40c0 40-50 30-50 70" stroke="#3ecf8e"/></g>
+<g opacity=".5"><circle cx="850" cy="60" r="8" fill="#7c8cff"/><circle cx="900" cy="150" r="8" fill="#3ecf8e"/><circle cx="850" cy="240" r="8" fill="#7c8cff"/></g>
+<svg x="90" y="45" viewBox="0 0 120 120" width="190" height="190" class="mascot mascot-idle shrink-0" aria-hidden="true"><ellipse class="mascot-shadow" cx="60" cy="113" rx="26" ry="4" fill="#000" opacity=".35"></ellipse><g class="mascot-body"><g class="mascot-antenna" fill="none" stroke-width="5" stroke-linecap="round"><path d="M60 34V12" stroke="#7c8cff"></path><path d="M60 28q0-9 17-11" stroke="#3ecf8e"></path><circle cx="60" cy="11" r="6" fill="#7c8cff"></circle><circle cx="80" cy="16" r="6" fill="#3ecf8e"></circle></g><g fill="none" stroke="#7c8cff" stroke-width="7" stroke-linecap="round"><path class="mascot-arm-left" d="M24 72q-10 3-11 13"></path><path class="mascot-arm-right" d="M96 72q10 3 11 13"></path><path d="M47 100v9M73 100v9"></path></g><circle cx="60" cy="67" r="38" fill="#7c8cff"></circle><circle cx="60" cy="67" r="29" fill="#12151b"></circle><path d="M60 41v4M60 89v4M34 67h4M82 67h4" stroke="#8d96a3" stroke-width="3" stroke-linecap="round"></path><g class="mascot-eyes" fill="#e3e6eb"><ellipse cx="49" cy="62" rx="4.5" ry="6"></ellipse><ellipse cx="71" cy="62" rx="4.5" ry="6"></ellipse></g><path d="M53 75q7 5 14 0" fill="none" stroke="#e3e6eb" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"></path><g fill="#f2647a" opacity=".55"><circle cx="41" cy="73" r="3.5"></circle><circle cx="79" cy="73" r="3.5"></circle></g></g></svg>
+<text x="320" y="142" font-family="Segoe UI,Inter,system-ui,sans-serif" font-size="68" font-weight="700" fill="#e3e6eb">KronoGit</text>
+<text x="323" y="186" font-family="Segoe UI,Inter,system-ui,sans-serif" font-size="23" fill="#a3abb7">Git de escritorio, 100% local y sin complicaciones</text>
+</svg>

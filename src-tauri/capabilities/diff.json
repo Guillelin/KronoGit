@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "diff",
+  "description": "Ventanas que muestran un solo archivo",
+  "windows": ["diff-*"],
+  "permissions": ["core:default", "core:window:allow-set-theme"]
+}
