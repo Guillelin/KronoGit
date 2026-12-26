@@ -38,7 +38,15 @@ pub trait GitClient: Send + Sync {
     /// Con `track`, crea la rama local que sigue a la remota `name`.
     fn switch(&self, path: &str, name: &str, track: bool) -> Res<()>;
     fn stash_push(&self, path: &str, message: &str) -> Res<()>;
+    /// Guarda en un stash solo `files` (relativos a `root`), nuevos incluidos.
+    fn stash_files(&self, root: &str, files: &[String], message: &str) -> Res<()>;
     fn stash_pop(&self, path: &str, index: usize, restore_index: bool) -> Res<()>;
+    /// Etiqueta anotada en HEAD. `name` debe venir validado.
+    fn create_tag(&self, path: &str, name: &str, message: &str) -> Res<()>;
+    fn delete_tag(&self, path: &str, name: &str) -> Res<()>;
+    fn push_tag(&self, path: &str, remote: &str, name: &str) -> Res<()>;
+    /// `git check-ref-format`: si `name` vale como nombre de etiqueta.
+    fn valid_tag(&self, path: &str, name: &str) -> bool;
     fn blame(&self, path: &str, file: &str, oid: Option<&str>) -> Res<Blame>;
     fn file_history(&self, path: &str, file: &str, oid: Option<&str>) -> Res<Vec<FileCommit>>;
     fn init(&self, folder: &str) -> Res<()>;

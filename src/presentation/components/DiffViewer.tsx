@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useLoad } from "../../application/useLoad";
 import { useStored } from "../../application/useStored";
-import { git } from "../../container";
+import { desktop, git } from "../../container";
 import type { FileChange, FileTarget, RepoStatus } from "../../domain/git";
 import { FileInspector } from "./FileInspector";
 import { FileRow } from "./FileRow";
@@ -37,7 +37,15 @@ function CommitView({ path, oid, focus, ...shared }: Shared & { path: string; oi
       <ul className="min-h-12 overflow-y-auto py-1" style={{ flex: `0 1 ${filesSize}px` }}>
         {detail.files.map((f) => (
           <li key={f.path} className="flex">
-            <FileRow file={f} current={f === file} onClick={() => setPicked(f)} />
+            <FileRow
+              file={f}
+              current={f === file}
+              onClick={() => setPicked(f)}
+              onContextMenu={(e) => {
+                e.preventDefault();
+                desktop.menu([desktop.revealItem(path, f.path)]);
+              }}
+            />
           </li>
         ))}
         {!detail.files.length && <li className="px-3 text-muted">Sin archivos modificados.</li>}
@@ -59,5 +67,5 @@ export function DiffViewer({ status, oid, file, focus, ...shared }: Shared & { s
       </div>
     );
   // `status` cambia en cada recarga, así que el archivo se vuelve a leer del disco.
-  return <FileInspector key={`${file.staged}${file.path}`} target={{ path: status.path, file, oid: null }} version={status} {...shared} />;
+  return <FileInspector key={`${file.staged}${file.path}`} target={{ path: status.path, file, oid: null }} version={status} head={status.head} {...shared} />;
 }

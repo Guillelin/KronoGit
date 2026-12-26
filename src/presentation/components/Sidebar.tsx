@@ -1,5 +1,6 @@
-import { Archive, ArchiveRestore, ArrowRightLeft, Cloud, Download, Folder, FolderPlus, GitBranch, Tag, X, type LucideIcon } from "lucide-react";
+import { Archive, ArchiveRestore, ArrowRightLeft, Cloud, Download, Folder, FolderPlus, GitBranch, Plus, Tag, X, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { desktop } from "../../container";
 import type { NamedRef, Refs } from "../../domain/git";
 
 interface Props {
@@ -17,6 +18,7 @@ interface Props {
   onSelectCommit(oid: string): void;
   onSwitch(name: string, remote: boolean): void;
   onStashPop(oid: string): void;
+  onNewTag(): void;
 }
 
 function Section({ title, count, open, actions, children }: { title: string; count: number; open?: boolean; actions?: ReactNode; children: ReactNode }) {
@@ -34,10 +36,10 @@ function Section({ title, count, open, actions, children }: { title: string; cou
   );
 }
 
-function Item({ icon: Icon, label, title, current, onClick, onDoubleClick, action }: { icon: LucideIcon; label: string; title?: string; current?: boolean; onClick(): void; onDoubleClick?(): void; action?: ReactNode }) {
+function Item({ icon: Icon, label, title, current, onClick, onDoubleClick, onContextMenu, action }: { icon: LucideIcon; label: string; title?: string; current?: boolean; onClick(): void; onDoubleClick?(): void; onContextMenu?(e: React.MouseEvent): void; action?: ReactNode }) {
   return (
     <li className="group relative">
-      <button className="row h-7 pr-8" aria-current={current} title={title ?? label} onClick={onClick} onDoubleClick={onDoubleClick}>
+      <button className="row h-7 pr-8" aria-current={current} title={title ?? label} onClick={onClick} onDoubleClick={onDoubleClick} onContextMenu={onContextMenu}>
         <Icon size={13} className={`shrink-0 ${current ? "text-accent" : "text-muted"}`} />
         <span className="truncate">{label}</span>
       </button>
@@ -95,6 +97,10 @@ export function Sidebar(p: Props) {
             title={path}
             current={path === p.active}
             onClick={() => !p.busy && p.onSelectRepo(path)}
+            onContextMenu={(e) => {
+              e.preventDefault();
+              desktop.menu([desktop.revealItem(path)]);
+            }}
             action={
               <button className="icon-btn bg-raised" disabled={p.busy} aria-label={`Quitar ${path} de la lista`} title="Quitar de la lista (no borra archivos)" onClick={() => p.onForgetRepo(path)}>
                 <X size={13} />
@@ -117,7 +123,15 @@ export function Sidebar(p: Props) {
           <Section title="Remotas" count={p.refs.remote.length}>
             {branches(p.refs.remote, true, Cloud)}
           </Section>
-          <Section title="Tags" count={p.refs.tags.length}>
+          <Section
+            title="Tags"
+            count={p.refs.tags.length}
+            actions={
+              <button className="icon-btn" disabled={p.busy} aria-label="Nueva etiqueta" title="Nueva etiqueta (versión)" onClick={p.onNewTag}>
+                <Plus size={14} />
+              </button>
+            }
+          >
             {p.refs.tags.map((t) => (
               <Item key={t.name} icon={Tag} label={t.name} onClick={() => p.onSelectCommit(t.oid)} />
             ))}

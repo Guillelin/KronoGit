@@ -1,5 +1,6 @@
 import { getVersion } from "@tauri-apps/api/app";
 import { invoke } from "@tauri-apps/api/core";
+import { Menu } from "@tauri-apps/api/menu";
 import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { open } from "@tauri-apps/plugin-dialog";
@@ -28,6 +29,9 @@ export const git: GitGateway = {
   target: (path) => invoke("quick_target", { path }),
   saveVersion: (path, note, author) => invoke("save_version", { path, note, author }),
   restoreCopy: (root, oid, file) => invoke("restore_copy", { path: root, oid, file }),
+  stashFiles: (path, files) => invoke("stash_files", { path, files }),
+  createTag: (path, name, message, push) => invoke("create_tag", { path, name, message, push }),
+  ignore: (path, files, byName) => invoke("ignore_files", { path, files, byName }),
 };
 
 export const github: GitHubAccountsGateway = {
@@ -57,6 +61,12 @@ export const desktop: DesktopGateway = {
     return () => void listening.then((stop) => stop());
   },
   pickFolder: () => open({ directory: true }),
+  openRelease: (tag) => invoke("open_release", { tag }),
+  menu: (entries) => void Menu.new({ items: entries.map((e) => e ?? { item: "Separator" as const }) }).then((menu) => menu.popup()),
+  revealItem: (root, file) => {
+    const where = navigator.userAgent.includes("Mac") ? "Finder" : "el explorador";
+    return { text: file ? `Mostrar en ${where}` : `Abrir carpeta en ${where}`, action: () => void invoke("reveal", { path: root, file }).catch(alert) };
+  },
   setTheme: (theme) => void getCurrentWindow().setTheme(theme),
   openFileWindow: (target) =>
     new Promise((resolve, reject) => {

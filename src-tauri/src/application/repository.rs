@@ -95,6 +95,30 @@ impl RepositoryService {
         self.git.publish(path, &status.remote.ok_or(NO_REMOTE)?)
     }
 
+    /// Crea una etiqueta anotada en HEAD y, con `push`, la sube al remoto de la rama.
+    pub fn create_tag(&self, path: &str, name: &str, message: &str, push: bool) -> Res<()> {
+        let name = name.trim();
+        // Sin «-» inicial, para que nunca se lea como opción de git.
+        if name.is_empty() || name.starts_with('-') || !self.git.valid_tag(path, name) {
+            return Err("Ese nombre no vale para una etiqueta. Usa algo como v1.2.0.".into());
+        }
+        let status = self.reader.status(path)?;
+        if status.head.is_none() {
+            return Err("Haz al menos un commit antes de crear una etiqueta.".into());
+        }
+        let remote = if push { Some(status.remote.ok_or(NO_REMOTE)?) } else { None };
+        let message = if message.trim().is_empty() { name } else { message.trim() };
+        self.git.create_tag(path, name, message)?;
+        if let Some(remote) = remote {
+            // Si no sube, se borra: así se puede reintentar con el mismo nombre.
+            if let Err(e) = self.git.push_tag(path, &remote, name) {
+                let _ = self.git.delete_tag(path, name);
+                return Err(format!("No se pudo subir la etiqueta, así que no se ha creado.\n\n{e}"));
+            }
+        }
+        Ok(())
+    }
+
     pub fn sync(&self, path: &str) -> Res<Option<String>> {
         let warning = self.pull(path)?;
         let status = self.reader.status(path)?;
@@ -130,6 +154,36 @@ impl RepositoryService {
 
     pub fn unstage(&self, path: &str, files: &[String]) -> Res<()> {
         self.git.unstage(&self.reader.root(path)?, files)
+    }
+
+    pub fn stash_files(&self, path: &str, files: &[String]) -> Res<()> {
+        let names: Vec<&str> = files.iter().map(|f| f.rsplit('/').next().unwrap_or(f)).collect();
+        let message = match names.as_slice() {
+            [one] => one.to_string(),
+            [a, b] => format!("{a} y {b}"),
+            [a, rest @ ..] => format!("{a} y {} más", rest.len()),
+            [] => return Ok(()),
+        };
+        self.git.stash_files(&self.reader.root(path)?, files, &message)
+    }
+
+    /// Añade `files` al .gitignore de la raíz: cada ruta exacta o, con `by_name`, su nombre en cualquier carpeta.
+    pub fn ignore(&self, path: &str, files: &[String], by_name: bool) -> Res<()> {
+        let root = self.reader.root(path)?;
+        let gitignore = Path::new(&root).join(".gitignore");
+        let current = std::fs::read_to_string(&gitignore).unwrap_or_default();
+        let mut text = current.clone();
+        if !text.is_empty() && !text.ends_with('\n') {
+            text.push('\n');
+        }
+        for file in files {
+            let line = ignore_pattern(file, by_name)?;
+            if !current.lines().any(|l| l == line) && !text.lines().any(|l| l == line) {
+                text.push_str(&line);
+                text.push('\n');
+            }
+        }
+        std::fs::write(&gitignore, text).map_err(|e| format!("No se pudo escribir el .gitignore: {e}"))
     }
 
     pub fn commit(&self, path: &str, message: &str) -> Res<()> {
@@ -302,4 +356,44 @@ fn check_can_init(folder: &Path) -> Res<()> {
         return Err("Esa carpeta es demasiado grande para versionarla entera. Elige una carpeta de un proyecto.".into());
     }
     Ok(())
+}
+
+/// Línea de .gitignore que coincide solo con `file`, con los comodines escapados.
+fn ignore_pattern(file: &str, by_name: bool) -> Res<String> {
+    let target = if by_name { file.rsplit('/').next().unwrap_or(file) } else { file };
+    if target.is_empty() || target.contains('\n') || target.split('/').any(|p| p == "..") {
+        return Err("Ruta no válida.".into());
+    }
+    let mut line: String = target
+        .chars()
+        .flat_map(|c| match c {
+            '*' | '?' | '[' | '\\' => vec!['\\', c],
+            c => vec![c],
+        })
+        .collect();
+    if line.starts_with('#') || line.starts_with('!') {
+        line.insert(0, '\\');
+    }
+    if line.ends_with(' ') {
+        line = format!("{}\\ ", &line[..line.len() - 1]);
+    }
+    Ok(if by_name { line } else { format!("/{line}") })
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ignore_patterns_match_only_that_file() {
+        let p = |f: &str, by_name: bool| ignore_pattern(f, by_name).unwrap();
+        assert_eq!(p("src/.DS_Store", false), "/src/.DS_Store");
+        assert_eq!(p("src/.DS_Store", true), ".DS_Store");
+        assert_eq!(p("a/b *[1]?.txt", false), "/a/b \\*\\[1]\\?.txt");
+        assert_eq!(p("#nota", true), "\\#nota");
+        assert_eq!(p("x ", true), "x\\ ");
+        assert!(ignore_pattern("../fuera", false).is_err());
+        assert!(ignore_pattern("a\nb", false).is_err());
+    }
 }

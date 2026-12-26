@@ -1,10 +1,10 @@
-import { Columns2, ExternalLink, Maximize2, Minimize2, Rows3 } from "lucide-react";
+import { ExternalLink, Maximize2, Minimize2 } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useLoad } from "../../application/useLoad";
-import { useStored } from "../../application/useStored";
 import { desktop, git } from "../../container";
-import { toSplitRows } from "../../domain/diff";
+import { changedRange, toSplitRows } from "../../domain/diff";
 import { isUncommitted, type DiffLine, type FileDiff, type FileTarget } from "../../domain/git";
+import { DiffSettings, useDiffPrefs, type DiffPrefs } from "./DiffSettings";
 
 type View = "diff" | "blame" | "history";
 const views: Record<View, string> = { diff: "Diferencias", blame: "Autoría", history: "Historial" };
@@ -32,9 +32,11 @@ const tone = (kind?: string) => (kind === "+" ? "bg-ok/10" : kind === "-" ? "bg-
 const code = "min-h-0 flex-1 overflow-auto font-mono text-[12px] leading-5 select-text";
 const number = "w-10 px-2 text-right align-top text-muted select-none";
 
-function Unified({ diff }: { diff: FileDiff }) {
+const wrapText = (wrap: boolean) => (wrap ? "break-all whitespace-pre-wrap" : "whitespace-pre");
+
+function Unified({ diff, wrap }: { diff: FileDiff; wrap: boolean }) {
   return (
-    <table className="min-w-full border-collapse">
+    <table className={`${wrap ? "w-full" : "min-w-full"} border-collapse`}>
       <tbody>
         {diff.hunks.map((h, i) => [
           <tr key={i} className="bg-raised/60 text-muted">
@@ -47,7 +49,7 @@ function Unified({ diff }: { diff: FileDiff }) {
               <td className={number}>{l.old}</td>
               <td className={number}>{l.new}</td>
               <td className={`w-4 text-center select-none ${l.kind === "+" ? "text-ok" : "text-bad"}`}>{l.kind}</td>
-              <td className="pr-4 whitespace-pre">{l.text}</td>
+              <td className={`pr-4 ${wrapText(wrap)}`}>{l.text}</td>
             </tr>
           )),
         ])}
@@ -56,25 +58,57 @@ function Unified({ diff }: { diff: FileDiff }) {
   );
 }
 
-function Side({ line, side }: { line: DiffLine | null; side: "old" | "new" }) {
-  const color = line ? tone(line.kind) : "bg-raised/40";
+/** Texto de la línea con el tramo cambiado respecto a su pareja más marcado. */
+function Marked({ line, other }: { line: DiffLine; other: DiffLine | null }) {
+  if (line.kind === " " || !other || other.kind === " ") return <>{line.text}</>;
+  const [start, endA, endB] = line.kind === "-" ? changedRange(line.text, other.text) : changedRange(other.text, line.text);
+  const end = line.kind === "-" ? endA : endB;
+  if (start === end) return <>{line.text}</>;
   return (
     <>
-      <td className={`${number} ${color} ${side === "new" ? "border-l border-line" : ""}`}>{line?.[side]}</td>
-      <td className={`px-2 align-top break-all whitespace-pre-wrap ${color}`}>{line?.text}</td>
+      {line.text.slice(0, start)}
+      <mark className={`rounded-sm text-inherit ${line.kind === "+" ? "bg-ok/35" : "bg-bad/35"}`}>{line.text.slice(start, end)}</mark>
+      {line.text.slice(end)}
     </>
   );
 }
 
-function Split({ diff }: { diff: FileDiff }) {
+function Side({ line, other, side, wrap }: { line: DiffLine | null; other: DiffLine | null; side: "old" | "new"; wrap: boolean }) {
+  const color = line ? tone(line.kind) : "bg-raised/40";
   return (
-    <table className="w-full table-fixed border-collapse">
+    <>
+      <td className={`${number} ${color} ${side === "new" ? "border-l border-line" : ""}`}>{line?.[side]}</td>
+      <td className={`px-2 align-top ${wrapText(wrap)} ${color}`}>{line && <Marked line={line} other={other} />}</td>
+    </>
+  );
+}
+
+/** Qué versión hay a cada lado, según de dónde venga el diff. */
+function sideLabels({ file, oid }: FileTarget, head?: string | null): [string, string] {
+  if (oid && !isUncommitted(oid)) return ["Antes de este commit", `Commit ${oid.slice(0, 7)}`];
+  const saved = head ? `En Git - ${head.slice(0, 7)}` : "En Git";
+  return [saved, file.staged ? "Incluido en el commit" : "Tu archivo"];
+}
+
+function Split({ diff, labels, prefs }: { diff: FileDiff; labels: [string, string]; prefs: DiffPrefs }) {
+  return (
+    <table className={`${prefs.wrap ? "w-full table-fixed" : "min-w-full"} border-collapse`}>
       <colgroup>
         <col className="w-12" />
         <col />
         <col className="w-12" />
         <col />
       </colgroup>
+      <thead className="sticky top-0 z-10 bg-panel font-sans text-[12px] text-muted">
+        <tr className="border-b border-line">
+          <th colSpan={2} className="px-3 py-1 text-left font-medium">
+            <span className="text-bad">−</span> {labels[0]}
+          </th>
+          <th colSpan={2} className="border-l border-line px-3 py-1 text-left font-medium">
+            <span className="text-ok">+</span> {labels[1]}
+          </th>
+        </tr>
+      </thead>
       <tbody>
         {diff.hunks.map((h, i) => [
           <tr key={i} className="bg-raised/60 text-muted">
@@ -84,8 +118,8 @@ function Split({ diff }: { diff: FileDiff }) {
           </tr>,
           ...toSplitRows(h.lines).map(([before, after], j) => (
             <tr key={`${i}-${j}`}>
-              <Side line={before} side="old" />
-              <Side line={after} side="new" />
+              <Side line={before} other={prefs.words ? after : null} side="old" wrap={prefs.wrap} />
+              <Side line={after} other={prefs.words ? before : null} side="new" wrap={prefs.wrap} />
             </tr>
           )),
         ])}
@@ -101,7 +135,7 @@ interface ViewProps {
   onOpenCommit(oid: string, path: string): void;
 }
 
-function DiffView({ target, version, split }: ViewProps & { split: boolean }) {
+function DiffView({ target, version, prefs, head }: ViewProps & { prefs: DiffPrefs; head?: string | null }) {
   const [diff, error] = useLoad(() => git.diff(target), version);
   if (error) return <Message error>{error}</Message>;
   if (!diff) return null;
@@ -109,7 +143,7 @@ function DiffView({ target, version, split }: ViewProps & { split: boolean }) {
   if (!diff.hunks.length) return <Message>Sin diferencias de contenido.</Message>;
   return (
     <div className={code}>
-      {split ? <Split diff={diff} /> : <Unified diff={diff} />}
+      {prefs.split ? <Split diff={diff} labels={sideLabels(target, head)} prefs={prefs} /> : <Unified diff={diff} wrap={prefs.wrap} />}
       {diff.truncated && <Message>Diff recortado a las primeras 5000 líneas.</Message>}
     </div>
   );
@@ -193,13 +227,14 @@ function HistoryView({ target, version, onOpenCommit }: ViewProps) {
 interface Props extends ViewProps {
   /** Sin él, no se ofrece abrir otra ventana. */
   onPopOut?(target: FileTarget): void;
+  /** Último commit, para nombrar la versión guardada en Git al comparar el directorio de trabajo. */
+  head?: string | null;
 }
 
 /** Visor de un archivo: diferencias, autoría por línea e historial. */
-export function FileInspector({ target, version, onOpenCommit, onPopOut }: Props) {
+export function FileInspector({ target, version, onOpenCommit, onPopOut, head }: Props) {
   const [view, setView] = useState<View>("diff");
-  // El panel y la ventana recuerdan su preferencia por separado: el espacio es muy distinto.
-  const [split, setSplit] = useStored(onPopOut ? "splitPanel" : "splitWindow", !onPopOut);
+  const [prefs, setPrefs] = useDiffPrefs();
   const [expanded, setExpanded] = useState(false);
   useEffect(() => {
     if (!expanded) return;
@@ -228,9 +263,7 @@ export function FileInspector({ target, version, onOpenCommit, onPopOut }: Props
               {views[v]}
             </button>
           ))}
-          <button className="icon-btn" disabled={view !== "diff"} aria-label={split ? "Ver en una columna" : "Ver lado a lado"} title={split ? "Ver en una columna" : "Ver lado a lado"} onClick={() => setSplit(!split)}>
-            {split ? <Rows3 size={14} /> : <Columns2 size={14} />}
-          </button>
+          {view === "diff" && <DiffSettings prefs={prefs} onChange={setPrefs} />}
           {onPopOut &&
             (expanded ? (
               <>
@@ -249,7 +282,7 @@ export function FileInspector({ target, version, onOpenCommit, onPopOut }: Props
         </span>
       </header>
       {view === "diff" ? (
-        <DiffView {...props} split={split} />
+        <DiffView {...props} prefs={prefs} head={head} />
       ) : isNew ? (
         <Message>Archivo nuevo: tendrá autoría e historial después del primer commit.</Message>
       ) : view === "history" ? (

@@ -9,7 +9,7 @@ use crate::application::ports::HostApi;
 use crate::application::repository::RepositoryService;
 use crate::domain::models::*;
 use crate::domain::Res;
-use crate::infrastructure::context_menu;
+use crate::infrastructure::{context_menu, reveal};
 
 pub struct App {
     pub repos: RepositoryService,
@@ -101,6 +101,21 @@ pub fn stage(app: State<App>, path: String, files: Vec<String>) -> Res<()> {
 }
 
 #[tauri::command(async)]
+pub fn stash_files(app: State<App>, path: String, files: Vec<String>) -> Res<()> {
+    app.repos.stash_files(&path, &files)
+}
+
+#[tauri::command(async)]
+pub fn ignore_files(app: State<App>, path: String, files: Vec<String>, by_name: bool) -> Res<()> {
+    app.repos.ignore(&path, &files, by_name)
+}
+
+#[tauri::command(async)]
+pub fn create_tag(app: State<App>, path: String, name: String, message: String, push: bool) -> Res<()> {
+    app.repos.create_tag(&path, &name, &message, push)
+}
+
+#[tauri::command(async)]
 pub fn unstage(app: State<App>, path: String, files: Vec<String>) -> Res<()> {
     app.repos.unstage(&path, &files)
 }
@@ -132,6 +147,16 @@ pub fn save_version(app: State<App>, path: String, note: String, author: String)
 #[tauri::command(async)]
 pub fn restore_copy(app: State<App>, path: String, oid: String, file: String) -> Res<String> {
     app.repos.restore_copy(&path, &oid, &file)
+}
+
+#[tauri::command(async)]
+pub fn reveal(path: String, file: Option<String>) -> Res<()> {
+    reveal::reveal(&path, file.as_deref())
+}
+
+#[tauri::command(async)]
+pub fn open_release(tag: String) -> Res<()> {
+    reveal::open_release(&tag)
 }
 
 #[tauri::command(async)]

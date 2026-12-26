@@ -1,5 +1,7 @@
 //! Credenciales mediante `git credential` y Git Credential Manager (GCM).
 
+use std::process::Stdio;
+
 use super::git_cli::{git_command, run};
 use crate::application::ports::CredentialStore;
 use crate::domain::models::Credential;
@@ -31,15 +33,41 @@ fn git_credential(cwd: &str, action: &str, input: &str, interactive: bool) -> Re
 fn gcm_github(args: &[&str]) -> Res<String> {
     let mut cmd = git_command(&temp_dir());
     cmd.env_remove("GCM_INTERACTIVE");
-    cmd.args(["credential-manager", "github"]).args(args);
-    run(cmd, "").map_err(|e| {
-        if e.contains("is not a git command") {
+    // En macOS la ventana de GCM no se cierra tras el login en el navegador y deja la app esperando.
+    #[cfg(target_os = "macos")]
+    cmd.env("GCM_GUI_PROMPT", "false")
+        .env("GCM_GITHUB_AUTHMODES", "browser");
+    cmd.args(["credential-manager", "github"])
+        .args(args)
+        .stdin(Stdio::null());
+    let out = cmd
+        .output()
+        .map_err(|e| format!("No se pudo ejecutar git (¿está instalado y en el PATH?): {e}"))?;
+    let stdout = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
+    if !out.status.success() {
+        return Err(if stderr.contains("is not a git command") {
             "Falta Git Credential Manager. Viene con Git para Windows; en macOS se instala aparte."
                 .into()
         } else {
-            e
-        }
-    })
+            format!("{stderr}\n{stdout}").trim().to_string()
+        });
+    }
+    // Sin terminal, GCM en macOS escribe la salida (p. ej. la lista de cuentas) por stderr.
+    Ok(if stdout.is_empty() { stderr } else { stdout })
+}
+
+/// Nombres de usuario de GitHub en la salida de `list`, sin líneas de aviso de GCM.
+fn github_users(out: &str) -> Vec<String> {
+    out.lines()
+        .map(str::trim)
+        .filter(|l| {
+            !l.is_empty()
+                && l.len() <= 39
+                && l.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
+        })
+        .map(String::from)
+        .collect()
 }
 
 /// Organizaciones que aparecen en la salida de `cmdkey /list`.
@@ -88,7 +116,7 @@ impl CredentialStore for GitCredentials {
     }
 
     fn github_accounts(&self) -> Res<Vec<String>> {
-        Ok(gcm_github(&["list"])?.lines().map(String::from).collect())
+        Ok(github_users(&gcm_github(&["list"])?))
     }
 
     /// Espera a que el usuario termine en la ventana de GCM o la cierre.
@@ -117,6 +145,12 @@ impl CredentialStore for GitCredentials {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn github_users_skip_gcm_messages() {
+        let out = "info: algo\nGuillelin\n\nwarning: x y\nother-user\n";
+        assert_eq!(github_users(out), ["Guillelin", "other-user"]);
+    }
 
     #[test]
     fn azure_orgs_come_from_the_credential_list() {

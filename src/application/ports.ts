@@ -26,6 +26,12 @@ export interface GitGateway {
   saveVersion(path: string, note: string, author: string): Promise<void>;
   /** Devuelve la ruta de la copia creada. */
   restoreCopy(root: string, oid: string, file: string): Promise<string>;
+  /** Guarda en un stash solo estos archivos. */
+  stashFiles(path: string, files: string[]): Promise<void>;
+  /** Etiqueta anotada en HEAD; con `push`, la sube al remoto de la rama. */
+  createTag(path: string, name: string, message: string, push: boolean): Promise<void>;
+  /** Añade los archivos al .gitignore: su ruta exacta o, con `byName`, su nombre en cualquier carpeta. */
+  ignore(path: string, files: string[], byName: boolean): Promise<void>;
 }
 
 export interface GitHubAccountsGateway {
@@ -43,6 +49,9 @@ export interface CredentialsGateway {
   logout(url: string): Promise<void>;
 }
 
+/** Opción de un menú contextual; `null` es un separador. */
+export type MenuEntry = { text: string; enabled?: boolean; action(): void } | null;
+
 export interface DesktopGateway {
   version(): Promise<string>;
   /** Acción y ruta pedidas desde el menú del clic derecho. */
@@ -54,6 +63,12 @@ export interface DesktopGateway {
   setTheme(theme: "dark" | "light"): void;
   /** Abre el archivo en una ventana propia. */
   openFileWindow(target: FileTarget): Promise<void>;
+  /** Muestra un menú contextual nativo donde está el ratón. */
+  menu(entries: MenuEntry[]): void;
+  /** Abre en el navegador la página de la versión `tag` de KronoGit. */
+  openRelease(tag: string): Promise<void>;
+  /** Opción de menú que abre `root`, o la carpeta de `file` con él seleccionado. */
+  revealItem(root: string, file?: string): MenuEntry;
 }
 
 /** GET a la API del host, autenticado con la credencial guardada en Git. */

@@ -18,6 +18,8 @@ export interface RepoStatus {
   ahead: number;
   behind: number;
   inProgress: boolean;
+  /** Remoto al que sube la rama: su upstream o el predeterminado. */
+  remote: string | null;
   remoteUrl: string | null;
   files: FileChange[];
 }

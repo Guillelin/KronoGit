@@ -184,6 +184,47 @@
   .btn:active:not(:disabled) {
     transform: scale(0.96);
   }
+
+  /* Ajustes de la comparación: cada pregunta entra en cascada y la opción elegida cobra vida. */
+  .pv-step {
+    animation: slide-in 0.25s ease-out both;
+  }
+  .pv-card {
+    transition:
+      transform 0.15s,
+      border-color 0.15s,
+      background-color 0.15s;
+  }
+  .pv-card:hover {
+    transform: translateY(-2px);
+  }
+  .pv-card:active {
+    transform: scale(0.97);
+  }
+  .pv-bar {
+    transform-origin: left;
+  }
+  .pv-on .pv-bar {
+    animation: grow 0.4s ease-out both;
+  }
+  .pv-on .pv-bar:nth-child(2) {
+    animation-delay: 0.06s;
+  }
+  .pv-on .pv-bar:nth-child(3) {
+    animation-delay: 0.12s;
+  }
+  .pv-pulse {
+    animation: glow 1.6s ease-in-out infinite;
+  }
+  .pv-scroll {
+    animation: scroll-x 3s ease-in-out infinite alternate;
+  }
+  .pv-check {
+    animation: pop 0.25s ease-out;
+  }
+  .update-bounce {
+    animation: float 1.6s ease-in-out infinite;
+  }
 }
 .btn {
   transition:
@@ -241,6 +282,15 @@
 }
 @keyframes slide-in {
   from { transform: translateY(-8px); opacity: 0; }
+}
+@keyframes grow {
+  from { transform: scaleX(0.2); opacity: 0.3; }
+}
+@keyframes glow {
+  50% { opacity: 0.45; }
+}
+@keyframes scroll-x {
+  to { transform: translateX(-35%); }
 }
 @keyframes pulse-out {
   0% { transform: scale(0.8); opacity: 0.8; }

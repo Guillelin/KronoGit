@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowUp, ChevronDown, CircleHelp, CloudDownload, GitBranch, Info, Moon, RefreshCw, Sun, UserRound } from "lucide-react";
 import type { RepoStatus } from "../../domain/git";
 import { Mascot, type Mood } from "./Mascot";
+import { UpdateNotice } from "./UpdateNotice";
 
 interface Props {
   status: RepoStatus | null;
@@ -63,7 +64,9 @@ export function SyncBar({ status, busy, mood, onBranch, onFetch, onPull, onPush,
           </div>
         </>
       )}
-      <button className={`btn ${status ? "" : "ml-auto"}`} onClick={onAccounts}>
+      {!status && <span className="ml-auto" />}
+      <UpdateNotice />
+      <button className="btn" onClick={onAccounts}>
         <UserRound size={14} /> Cuentas
       </button>
       <button className="icon-btn" aria-label={light ? "Usar tema oscuro" : "Usar tema claro"} title={light ? "Usar tema oscuro" : "Usar tema claro"} onClick={onTheme}>

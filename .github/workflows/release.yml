@@ -55,4 +55,4 @@ jobs:
             **Windows:** descarga el archivo `-setup.exe` y ábrelo.
             **macOS:** descarga el `.dmg` y arrastra KronoGit a Aplicaciones.
             **Linux:** `.deb` (Ubuntu, Debian), `.rpm` (Fedora) o `.AppImage`.
-          releaseDraft: true
+          releaseDraft: false

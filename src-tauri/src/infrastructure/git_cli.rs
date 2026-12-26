@@ -166,6 +166,34 @@ impl GitClient for GitCli {
         git(path, &["stash", "push", "-u", "-m", message]).map(drop)
     }
 
+    fn stash_files(&self, root: &str, files: &[String], message: &str) -> Res<()> {
+        if files.is_empty() {
+            return Ok(());
+        }
+        let mut cmd = git_command(root);
+        // `:(literal)` en cada ruta en vez de GIT_LITERAL_PATHSPECS, que rompe `stash -u`.
+        cmd.args(["stash", "push", "-u", "-m", message])
+            .args(["--pathspec-from-file=-", "--pathspec-file-nul"]);
+        let specs: Vec<String> = files.iter().map(|f| format!(":(literal){f}")).collect();
+        run(cmd, &specs.join("\0")).map(drop)
+    }
+
+    fn create_tag(&self, path: &str, name: &str, message: &str) -> Res<()> {
+        git(path, &["tag", "-a", "-m", message, name]).map(drop)
+    }
+
+    fn delete_tag(&self, path: &str, name: &str) -> Res<()> {
+        git(path, &["tag", "-d", name]).map(drop)
+    }
+
+    fn push_tag(&self, path: &str, remote: &str, name: &str) -> Res<()> {
+        git_net(path, &["push", "--", remote, &format!("refs/tags/{name}")])
+    }
+
+    fn valid_tag(&self, path: &str, name: &str) -> bool {
+        git(path, &["check-ref-format", &format!("refs/tags/{name}")]).is_ok()
+    }
+
     fn stash_pop(&self, path: &str, index: usize, restore_index: bool) -> Res<()> {
         let stash = format!("stash@{{{index}}}");
         let mut args = vec!["stash", "pop"];

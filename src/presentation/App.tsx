@@ -9,6 +9,7 @@ import { AboutModal } from "./components/AboutModal";
 import { AccountsModal } from "./components/AccountsModal";
 import { ActionsPanel } from "./components/ActionsPanel";
 import { BranchModal } from "./components/BranchModal";
+import { TagModal } from "./components/TagModal";
 import { CloneModal } from "./components/CloneModal";
 import { CommitBox } from "./components/CommitBox";
 import { CommitGraph } from "./components/CommitGraph";
@@ -39,7 +40,7 @@ export default function App({ initialPath }: { initialPath?: string }) {
   /** Archivo a mostrar al abrir un commit desde la autoría o el historial. */
   const [focus, setFocus] = useState<string | null>(null);
   const [tab, setTab] = useState<"diff" | "ci">("diff");
-  const [modal, setModal] = useState<"about" | "accounts" | "branch" | "clone" | "tour" | null>(null);
+  const [modal, setModal] = useState<"about" | "accounts" | "branch" | "clone" | "tag" | "tour" | null>(null);
 
   const { snapshot, busy, happy, notice, setNotice, run, loadMore } = useRepository(git, active);
   const status = snapshot?.status ?? null;
@@ -156,6 +157,7 @@ export default function App({ initialPath }: { initialPath?: string }) {
             onSelectCommit={selectCommit}
             onSwitch={switchBranch}
             onStashPop={(stash) => run("Recuperando…", (path) => git.stashPop(path, stash))}
+            onNewTag={() => setModal("tag")}
           />
           {status && (
             <>
@@ -175,6 +177,11 @@ export default function App({ initialPath }: { initialPath?: string }) {
                     const paths = files.flatMap((f) => (f.oldPath ? [f.path, f.oldPath] : [f.path]));
                     void run("Preparando…", (path) => (staged ? git.stage(path, paths) : git.unstage(path, paths)), false);
                   }}
+                  onStash={(files) => {
+                    const paths = [...new Set(files.flatMap((f) => (f.oldPath ? [f.path, f.oldPath] : [f.path])))];
+                    void run("Guardando en stash…", (path) => git.stashFiles(path, paths));
+                  }}
+                  onIgnore={(files, byName) => void run("Ignorando…", (path) => git.ignore(path, files.map((f) => f.path), byName), false)}
                   onCommit={(message) => run("Guardando…", (path) => git.commit(path, message))}
                 />
               </div>
@@ -238,6 +245,17 @@ export default function App({ initialPath }: { initialPath?: string }) {
       </div>
       {modal === "tour" && <HelpModal onClose={() => setModal(null)} />}
       {modal === "about" && <AboutModal onClose={() => setModal(null)} />}
+      {modal === "tag" && snapshot && status && (
+        <TagModal
+          tags={snapshot.refs.tags.map((t) => t.name)}
+          status={status}
+          onClose={() => setModal(null)}
+          onCreate={(name, message, push) => {
+            setModal(null);
+            void run(push ? "Publicando versión…" : "Creando etiqueta…", (path) => git.createTag(path, name, message, push));
+          }}
+        />
+      )}
       {modal === "branch" && snapshot && (
         <BranchModal
           refs={snapshot.refs}

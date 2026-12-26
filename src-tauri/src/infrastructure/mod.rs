@@ -5,3 +5,4 @@ pub mod credentials;
 pub mod git2_reader;
 pub mod git_cli;
 pub mod host_client;
+pub mod reveal;
