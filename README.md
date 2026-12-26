@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/versión-0.2.0-7c8cff" alt="Versión 0.2.0">
+  <img src="https://img.shields.io/badge/versión-0.3.0-7c8cff" alt="Versión 0.3.0">
   <img src="https://img.shields.io/badge/Tauri-2-24c8db" alt="Tauri 2">
   <img src="https://img.shields.io/badge/Rust-estable-e5b454" alt="Rust estable">
   <img src="https://img.shields.io/badge/React-19-4cc3e8" alt="React 19">
@@ -32,10 +32,13 @@ KronoGit es un cliente de Git de escritorio que muestra tu historial como un gra
 | **Ver el historial** | Grafo de ramas y merges, con etiquetas para ramas, remotos, tags y `HEAD`. |
 | **Sincronizar en un clic** | Baja, integra y sube. Si hay conflictos, lo revierte y tu rama queda como estaba. |
 | **Cambiar de rama sin miedo** | El auto-stash lleva tus cambios sin guardar a la otra rama. Si chocan, los conserva en el stash. |
-| **Preparar commits** | Marca los archivos que quieras incluir, escribe el mensaje y pulsa Ctrl+Enter. |
-| **Investigar un archivo** | Diferencias, autoría línea por línea e historial, también en otra ventana y lado a lado. |
+| **Preparar commits** | Elige archivos como en Finder (Cmd+clic, Mayús+clic) e inclúyelos, sácalos, apártalos en un stash o ignóralos desde la barra de acciones o el clic derecho. |
+| **Comparar sin esfuerzo** | Tu archivo frente al de Git, lado a lado y con la palabra exacta que cambió resaltada. El botón **Vista** deja elegir cómo verlo. |
+| **Investigar un archivo** | Autoría línea por línea e historial, también en otra ventana. Clic derecho para abrirlo en Finder o el Explorador. |
 | **Seguir tu CI/CD** | Estado junto a cada commit, jobs, logs y pull requests de GitHub y Azure DevOps. |
 | **Aprender mientras usas** | Ayuda animada en el botón **?**: dónde está cada cosa y cómo trabajar con GitFlow. |
+| **Publicar versiones** | Crea una etiqueta y súbela desde la sección Tags; si hay un workflow de releases, genera los instaladores. |
+| **Estar al día** | Avisa cuando sale una versión nueva de KronoGit, y en **Acerca de** puedes buscarla a mano. |
 | **Ponerlo a tu gusto** | Tema claro u oscuro y paneles que se redimensionan arrastrando. |
 
 Y te acompaña **Krono**, que trabaja, celebra o se entristece según cómo vaya la operación.
@@ -102,7 +105,7 @@ El menú **KronoGit** del clic derecho se activa al abrir la aplicación por pri
 
 ### Publicar una versión
 
-Actualiza la versión en `package.json`, `tauri.conf.json` y `Cargo.toml`, y sube una etiqueta `v…`. GitHub Actions compila los tres sistemas y deja un borrador de release para revisar y publicar.
+Actualiza la versión en `package.json`, `tauri.conf.json` y `Cargo.toml`, haz commit y súbelo. Después crea la etiqueta `v…` y publícala: desde KronoGit, en **Tags → ＋**, o con `git push origin v…`. GitHub Actions compila los tres sistemas y publica la release.
 
 ### Primeros pasos
 
@@ -175,6 +178,7 @@ flowchart LR
 
 - KronoGit no guarda contraseñas ni tokens: los pide a `git credential` y no llegan a la interfaz.
 - Solo consulta las APIs de GitHub y Azure DevOps, y cada credencial viaja únicamente a su propio host.
+- Para avisar de versiones nuevas consulta las releases públicas de KronoGit en GitHub; no descarga ni instala nada por su cuenta.
 
 ## Licencia
 

@@ -1,18 +1,19 @@
 # Memoria técnica de KronoGit
 
 Qué se ha construido, por qué se hizo así y qué falta. Dirigida a quien mantenga el proyecto.
-Actualizada el 23 de diciembre de 2026, versión 0.2.0.
+Actualizada el 26 de diciembre de 2026, versión 0.3.0.
 
 ## Estado
 
 | Área | Estado |
 |---|---|
 | App en Windows 11 | Funciona |
+| App en macOS (Apple Silicon) | Funciona; inicio de sesión en GitHub comprobado |
 | Instalador de Windows `.exe` | Se genera; falta probar la instalación |
 | Instaladores de macOS y Linux | Los compila GitHub Actions; sin probar |
 | Menú del clic derecho | Instalado en Windows; sin probar en macOS y Linux |
 | Marcas del Explorador | Funcionan en Windows 11 |
-| Pruebas automáticas | Frontend (9), backend (15) y marcas del Explorador (2), correctas en Windows |
+| Pruebas automáticas | Frontend (13) y backend (18), correctas en macOS; marcas del Explorador (2) en Windows |
 
 ## Qué se aplicó
 
@@ -31,6 +32,16 @@ Actualizada el 23 de diciembre de 2026, versión 0.2.0.
 12. **Azure DevOps como una sola sesión.** Lista los repositorios de cada organización y cierra todas a la vez.
 13. **Visor ampliable.** **Expandir** usa toda la ventana; Esc o la X de la ventana lo reducen.
 14. **Instaladores.** NSIS, DMG, DEB, RPM y AppImage, publicados al subir una etiqueta `v*`.
+
+Versión 0.3.0:
+
+15. **Inicio de sesión en GitHub en macOS.** Ya no se queda esperando y la cuenta aparece en la lista.
+16. **Comparación lado a lado por defecto.** Cada columna dice qué versión es («En Git - 01b77f0», «Tu archivo») y se resalta el tramo exacto que cambió.
+17. **Botón Vista.** Panel animado para elegir lado a lado o una columna, el resaltado de palabras y el ajuste de líneas largas.
+18. **Acciones sobre la selección.** Selección múltiple como en Finder, barra de acciones y clic derecho para incluir, sacar del commit, hacer stash de esos archivos o añadirlos al `.gitignore`.
+19. **Abrir en Finder o el Explorador.** Clic derecho en un repositorio o en un archivo.
+20. **Aviso de versiones nuevas.** Botón en la barra superior y búsqueda manual en **Acerca de**.
+21. **Nueva versión desde la app.** Crear una etiqueta anotada y subirla; el workflow publica la release sin borrador.
 
 ## Decisiones
 
@@ -54,6 +65,9 @@ Quien no conoce Git no debe poder perder trabajo: la versión antigua se escribe
 ### Las marcas no hacen esperar al Explorador
 La extensión consulta `git` en segundo plano y con `--no-optional-locks`, y ningún pánico cruza COM. Se instala en *Program Files* porque la cargan todos los usuarios. Windows admite pocos iconos superpuestos: los nombres empiezan con espacios para quedar primeros.
 
+### Avisar de actualizaciones, no instalarlas
+El plugin de actualización de Tauri exige firmar cada versión con una clave propia. Mientras los instaladores no estén firmados, la app solo consulta las releases de GitHub, incluidas las *prereleases*, y abre la página de descarga. Por eso el workflow ya no deja borradores: una release en borrador no la ve nadie.
+
 ### Licencia MIT
 Elegida el 22 de diciembre de 2026 para facilitar que otros usen y adapten KronoGit conservando la autoría.
 
@@ -68,6 +82,9 @@ Elegida el 22 de diciembre de 2026 para facilitar que otros usen y adapten Krono
 | El inicio de sesión no mostraba ventana | `GCM_INTERACTIVE=never` heredado del entorno | Quitarlo cuando el usuario pide iniciar sesión |
 | Pruebas que fallaban según la máquina | `core.autocrlf` cambia los finales de línea | `.gitattributes` con `* -text` en los repositorios de prueba |
 | El historial se desbordaba con el panel estrecho | Columnas de ancho fijo | Autor y fecha se ocultan según el ancho |
+| En macOS, el inicio de sesión en GitHub no terminaba nunca | La ventana de GCM no se cierra tras el login en el navegador | `GCM_GUI_PROMPT=false` y `GCM_GITHUB_AUTHMODES=browser` en macOS |
+| La cuenta de GitHub no aparecía tras iniciar sesión | Sin terminal, GCM escribe `github list` por stderr | Leer stderr si stdout llega vacío, quedándose solo con nombres de usuario válidos |
+| La comparación seguía en una columna tras cambiar el valor por defecto | `useStored` guarda el valor inicial la primera vez | Guardar las preferencias con otra clave (`diff.prefs`) |
 
 ## Límites conocidos
 
@@ -81,6 +98,9 @@ Los atajos deliberados están marcados con `shortcut:` en el código.
 - **SSH:** no pide passphrase ni confirma hosts nuevos; falla con un error.
 - **Archivos grandes:** diffs y autoría muestran hasta 5000 líneas, y el historial de un archivo, hasta 300 commits.
 - **Varias cuentas de GitHub:** CI/CD puede quedarse sin credencial, porque GCM necesitaría preguntar cuál usar.
+- **Resaltado de palabras:** marca un solo tramo por línea y solo en la vista lado a lado.
+- **Abrir en la carpeta (Linux):** abre la carpeta, pero no selecciona el archivo.
+- **Actualizaciones:** solo avisa; descargar e instalar sigue siendo manual.
 - **Rendimiento:** cada operación de red, escritura o autoría lanza procesos `git`. Si arrancan lentos en el equipo, se nota.
 
 ## Pendiente
